@@ -1,0 +1,11 @@
+[application]
+name = "sidepos"
+default_platform = "desktop"
+
+[bundle]
+identifier = "dz.sidepos.app"
+publisher = "sidePos"
+short_description = "Offline point of sale"
+long_description = "Offline-first point of sale. All business data stays on this computer."
+category = "Business"
+icon = ["packaging/sidepos-256.png"]

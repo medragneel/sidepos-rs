@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=sidePos
+GenericName=Point of Sale
+Comment=Offline point of sale
+Exec=sidepos
+Icon=sidepos
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=sidepos

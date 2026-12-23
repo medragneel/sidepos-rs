@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#4f8cff"/>
+  <!-- receipt with zig-zag bottom edge -->
+  <path d="M148 96h216v270l-27 24-27-24-27 24-27-24-27 24-27-24-27 24-27-24z" fill="#ffffff"/>
+  <rect x="184" y="144" width="144" height="18" rx="9" fill="#4f8cff"/>
+  <rect x="184" y="190" width="104" height="14" rx="7" fill="#b9cffc"/>
+  <rect x="184" y="226" width="124" height="14" rx="7" fill="#b9cffc"/>
+  <rect x="184" y="262" width="88" height="14" rx="7" fill="#b9cffc"/>
+  <rect x="184" y="306" width="144" height="22" rx="11" fill="#4f8cff"/>
+</svg>

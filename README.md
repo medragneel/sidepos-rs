@@ -1,0 +1,116 @@
+# sidePos
+
+Offline-first, cross-platform Point of Sale in Rust + Dioxus. All data is local (SQLite); no network is ever required.
+
+## Layout
+- `crates/sidepos-core` – domain + SQLite (migrations, products, atomic checkout, backup, integrity check). UI-free and fully tested.
+- `crates/sidepos-app` – Dioxus 0.7 desktop UI (Checkout, Products, History screens; open/close shift).
+
+## Run
+```
+cargo test -p sidepos-core
+cargo run -p sidepos-app
+```
+Linux build deps:
+- Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libayatana-appindicator3-dev`
+- Arch: `sudo pacman -S --needed webkit2gtk-4.1 gtk3 xdotool libayatana-appindicator base-devel openssl`
+  (blank window / EGL errors: try `WEBKIT_DISABLE_DMABUF_RENDERER=1 cargo run -p sidepos-app --release`)
+Windows uses WebView2 (preinstalled on Win 10/11 updated); macOS uses WKWebView.
+
+Data file: per-user app data dir (`sidePos/sidepos.db`).
+
+## Design rules implemented so far
+- Money is integer minor units, never floats.
+- Checkout is one `BEGIN IMMEDIATE` transaction: sale, items, payments, stock movements, stock deduction, audit entry.
+- Idempotency key per cart: retries cannot create duplicate sales.
+- WAL + `synchronous=FULL`, foreign keys on, versioned migrations via `PRAGMA user_version`.
+- `verify_integrity()` and `backup_to()` (VACUUM INTO) exposed for the backup/restore screen.
+
+- Shifts: one open shift at a time (enforced by a unique index). Closing computes expected cash = opening + cash taken (net of change) - cash refunds and reports the difference.
+- Refunds: full-sale refund, atomic, once only; restocks items and returns money to the original methods (cash/card split).
+
+- Receipts: `Database::get_receipt` -> `Receipt::to_text(cols)` / `to_escpos(cols)` (CP858 so French accents print; init, partial cut). 32 cols = 58 mm paper, 48 = 80 mm (`PAPER_COLS` in the app).
+- Printing: raw bytes written to the path in env `SIDEPOS_PRINTER` (e.g. `/dev/usb/lp0` on Linux). If unset, saved to `last_receipt.bin` in the data dir. Not yet tested on a physical printer. Windows needs a raw-spooler path (planned).
+- Arabic is not supported by the ESC/POS text path yet (needs printer-specific code pages or raster printing).
+
+- Users and roles: first launch creates the owner (PIN 4-8 digits, hashed with Argon2id). Roles: owner (everything), manager (sell, shifts, refunds, products), cashier (sell, open shift). Permissions are enforced in the core, not only hidden in the UI. 5 wrong PINs lock the account for 60 s. The last active owner cannot be deactivated. Sales, refunds and audit rows record who did them.
+- Owner PIN recovery (no cloud): at first setup the owner gets a one-time recovery code (`XXXXX-XXXXX-XXXXX-XXXXX`, 80 random bits) shown once and stored only as an Argon2 hash. Login screen > "Forgot the owner PIN?" takes name + code + new PIN, clears any lockout and issues a fresh code (the used one dies). 5 wrong codes lock recovery for 15 minutes. A bad new PIN does not burn the code. Owners who upgraded get a banner until they create a code in Settings (needs their PIN). Managers/cashiers are reset by the owner in Users. If both PIN and code are lost, the only way in is restoring a backup whose PIN is known.
+
+- Reports (owner/manager only): dashboard (today/month revenue and profit, stock value at cost, low-stock count), daily and monthly tables with cash/card split and refunds, 14-day chart, top products. Profit = line total minus cost snapshot taken at sale time, so later cost changes never rewrite history. Refunded sales are excluded from revenue; refunds are shown on the day they were issued. Days follow the computer's local time zone.
+- Backup: Settings > "Back up now" writes a verified `sidepos-YYYYMMDD-HHMMSS.db` into `backups/` next to the database.
+
+- Restore (owner only): Settings > Restore lists `backups/`, or accepts a path (e.g. a USB drive). The file is validated read-only first (real sidePos database, integrity check, not from a newer app); the current data is saved to a verified `before-restore-*.db`; then the data is copied in with SQLite's atomic backup API. Older backups are upgraded to the current schema. The session ends afterwards because the restored database has its own users. Bad, damaged or newer files are refused and live data stays untouched.
+
+## CSV export and import
+- **Export** (Reports screen, owner/manager): sales (one row per sale: date, receipt, status, cashier, total, cash, card, profit, refunded), sold items (one row per line), daily and monthly summaries, and the full product list (Products screen). Files are saved to `Documents/sidePos exports/` with an "Open folder" button. Two styles: Excel French/Algeria (`;` separator, `12,50`) and Standard (`,` and `12.50`). Always UTF-8 with a BOM so accents and Arabic display correctly in Excel. Text cells starting with `=`, `+`, `-` or `@` are prefixed with `'` so a product name can never run as a spreadsheet formula.
+- **Import** (Products screen, owner/manager): choose a CSV, review a preview, then import. Products are matched by SKU: new ones are added, existing ones updated (name, price, cost, barcode, threshold). Stock of existing products is left alone unless you tick "Also set stock", which is recorded as a stock adjustment. Required columns: sku, name, price (also accepts ref/reference, nom/designation, prix/prix_vente; cost/prix_achat, stock/quantite, barcode/code-barres, seuil). Delimiter (`,` `;` tab) and encoding (UTF-8 or older Windows-1252 Excel files) are detected. Numbers: `1250`, `1250,50`, `1 250,50`, `1.250,50`, `1,250.50` and a trailing DA/DZD are understood; an ambiguous value like `1,250` is rejected instead of guessed. Bad rows (empty name, duplicate SKU in the file, barcode already used by another product, ...) are listed and skipped; the good rows import in one transaction. The preview runs the same code as the real import and then rolls back.
+
+## Payments, discounts and currency
+
+- Checkout supports **Cash**, **Card** and **Split** (card amount + cash for the rest). Change is only ever given from cash; card can never overpay.
+- Per-line **discounts** (`500`, `12,50`, `10%`) need the *Discount* permission: Manager and Owner. Cashiers do not see the field, and the core refuses a discounted sale from a cashier anyway.
+- A **currency label** (default `DA`) is set in Settings and shown on totals, change, the dashboard and receipts. Amounts are still stored as integer minor units.
+- The payment plan and discount parsing live in `sidepos-core::pay` and are unit tested.
+
+## Partial refunds
+
+- **History → Refund…** opens a panel with every line of the sale: pick how many units come back, see the amount, confirm. "Everything left" refunds the remainder in one click.
+- A sale can be refunded several times. It stays `completed` (shown as *partly refunded*) until every unit is back, then becomes `refunded`.
+- Money is pro-rata per line (half up); the last units of a line take the exact remainder, so the pieces always add up to what was paid. Card is refunded first (never more than was paid by card), the rest in cash.
+- Stock, refund ledger, audit log and sale status change in one transaction. Reports, dashboard, top products and the shift's expected cash are all net of partial refunds.
+- Migration 007 rebuilds the `refunds` table (old refunds are kept) and adds `refund_items`.
+
+## Audit log
+
+- **Audit** tab (owner only): every sale, refund, stock change, login, user change, backup/restore and import, with the user and local time. Filter by event, show more, export to CSV for a date range.
+- The table is **append-only**: migration 008 adds triggers that reject any `UPDATE`/`DELETE` on it (the only allowed change is the automatic actor stamp). Honest limit: someone with the database file and SQLite skills could still drop the triggers, so this stops accidents and casual tampering, not a determined attacker. Keep backups off the machine.
+
+## Categories
+
+- Products can belong to one category. Manage them under **Products → Categories** (add, rename, delete; deleting keeps the products). Names are unique ignoring case and accents-case ("Épicerie" = "épicerie").
+- The checkout screen shows filter buttons (*All*, each category, *Other* for uncategorized) that combine with the search box. Cashiers can use them; only people with product rights can change categories.
+- CSV: exports have a `category` column; import accepts `category` / `catégorie` / `famille` / `rayon` and creates missing categories. A blank cell or a missing column never clears an existing category. The preview creates nothing.
+- Not built yet: reports by category.
+
+## Editing and removing products
+
+- **Edit** (Products tab) loads a product into the form: name, SKU, barcode, prices, stock, low-stock level and category. Changing the stock records an adjustment, so the stock ledger always adds up. Typos in numbers are errors, never silent zeros.
+- **Remove** asks for confirmation. A product that was never sold is deleted; one with sales history is **archived** (hidden from checkout and the catalog, receipts/reports/refunds untouched) and can be restored with *Show archived → Restore*.
+- Old receipts keep the name and price they were sold at; edits only affect future sales.
+- **Bulk remove:** tick products (or the header box for everything shown), then *Remove selected*. One confirmation, one transaction: if anything fails nothing changes. Same rule per product (delete if never sold, archive otherwise). Archived products can be bulk-restored the same way. The audit log gets one row per product plus a summary row.
+
+## TVA (VAT)
+
+- **Prices are tax-inclusive** (TTC), as on Algerian shelves, so enabling TVA never changes what a customer pays. Turn it on under **Settings → TVA** and set the default rate (19% standard; 9% reduced is a per-product choice in the product form; 0% = exempt).
+- Per line, the tax is extracted from the amount actually charged (after discount) and rounded half up. The rate is **copied onto each sale line**, so changing rates later never rewrites old receipts or reports. Sales made before TVA was enabled count as 0%.
+- Receipts show *Total HT* and one *TVA x%* row per rate (exempt lines add no row). The paper total is unchanged.
+- **Reports → TVA summary**: base HT, TVA and TTC per rate for any date range, net of refunds (partial refunds reduce it, fully refunded sales drop out), with CSV export for your accountant. Receipts and this report use the same per-line figures, so they always agree.
+- Not covered: CSV product import/export does not carry the TVA rate yet; the sales CSV has no tax column (use the TVA summary); no per-customer or stamp-duty rules. This is bookkeeping support, not a certified fiscal system, so check local requirements before relying on it for official filings.
+
+## Reports by category
+- **Reports → Sales by category**: quantity, revenue (with share %) and profit per category for any date range, net of refunds, completed sales only, with a TOTAL row and CSV export. Products without a category appear as "(none)".
+- Sales are grouped by the product's **current** category, so moving a product to another category also moves its past sales in this report.
+
+## Printing and receipts
+- **Settings → Printing**: pick the printer, paper width (58 mm = 32 columns / 384 dots, 80 mm = 48 columns / 576 dots) and receipt language, with a **Print test page** button.
+- Printer values: `printer:NAME` sends raw ESC/POS bytes through the operating system's print queue (Windows spooler with datatype RAW; CUPS `lp -o raw` on Linux/macOS). **Detect printers** lists the queues. A plain path (e.g. `/dev/usb/lp0`, or a file) is written directly. Empty = only save `last_receipt.bin` next to the database. The old `SIDEPOS_PRINTER` environment variable still works when nothing is configured.
+- **Languages: English, Français, العربية.** French and English print as text (CP858). Arabic is drawn as a **picture** (letters shaped and joined, right-to-left, numbers kept left-to-right, long names wrapped) using a bundled DejaVu Sans font and sent as an ESC/POS raster image, because thermal printers cannot shape Arabic themselves. It prints somewhat slower than text. The on-screen preview of an Arabic receipt is right-to-left.
+- Tested: the bytes sent (exact, including all 256 byte values through a fake `lp`), error messages, settings, and the Arabic bitmap (rendered and inspected). **Not tested on real hardware**, and the Windows spooler code could not even be compiled in my sandbox (no Windows toolchain): treat the first Windows build as the first test. Some printers need a code page or raster-density tweak I can't know without the device.
+- Arabic text on 58 mm paper uses 22 px letters; if your printer is 180 dpi or has a different printable width, tell me and I will adjust.
+
+## Languages (English, Français, العربية)
+- **Settings → General → Language** switches the whole interface; the choice is saved and also available on the first-run and login screens. Arabic flips the layout right-to-left. Receipts follow the interface language until you pick a receipt language in Settings → Printing.
+- Settings is now split into sections: General, Printing, TVA, Backup & restore, Security.
+- How it works: the English text is the key and `crates/sidepos-core/src/i18n_data.rs` holds the French and Arabic. A missing translation shows English. Placeholders are numbered (`{0}`, `{1}`) so a translation can reorder them. Error messages from the core are translated too, with their values filled in.
+- Tests fail if any text the app asks to translate, or any fixed core error message, is missing from the table, or if a translation drops a placeholder. To add a language or fix a phrase, edit the table.
+- Not translated: product names and other data you type, audit-log detail lines (technical), CSV column headers (kept stable for your accountant's spreadsheets), file names.
+- Numbers stay in Western digits (0-9). The Arabic text was written by me, not a professional translator: please have a native speaker read it, especially the accounting terms (TVA, HT, TTC).
+
+## Packaging
+- **Any Linux, no root:** `cargo build --release -p sidepos-app && packaging/install.sh` installs the `sidepos` binary, icon and menu entry into `~/.local`. `packaging/uninstall.sh` removes them and never touches your data. Tested (install, run, uninstall).
+- **Debian/Ubuntu:** `cargo install cargo-deb --locked && cargo deb -p sidepos-app` produces `target/debian/sidepos_<version>_amd64.deb` (about 1.8 MB, system WebKit/GTK declared as dependencies). Contents inspected; installing it on a clean machine is not yet tested.
+- **Windows / macOS:** `.github/workflows/release.yml` builds on GitHub's runners (Actions tab > Run workflow). Written without access to those systems, so expect small fixes on the first run. The macOS step's command (`dx bundle --package sidepos-app --release --desktop`) was run on Linux: it compiles the app, but its AppImage step needs to download a tool from GitHub, which my sandbox blocks, so the final bundling step is unverified. Windows needs the WebView2 runtime (already present on up-to-date Windows 10/11).
+- The window opens at 1200x780 titled "sidePos"; the app icon is `packaging/sidepos.svg`.
+
+## Next
+Purchase orders/suppliers, customers, TVA in the product CSV, a tax column in the sales CSV, a cash-drawer kick command, code signing.

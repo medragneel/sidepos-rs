@@ -1,0 +1,30 @@
+[package]
+name = "sidepos-app"
+version = "0.18.0"
+description = "sidePos: offline point of sale"
+license = "UNLICENSED"
+publish = false
+edition = "2024"
+
+[[bin]]
+name = "sidepos"
+path = "src/main.rs"
+
+[package.metadata.deb]
+name = "sidepos"
+maintainer = "sidePos"
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = "Offline-first point of sale. All data stays on this computer."
+assets = [
+    ["target/release/sidepos", "usr/bin/", "755"],
+    ["../../packaging/sidepos.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/sidepos-256.png", "usr/share/icons/hicolor/256x256/apps/sidepos.png", "644"],
+    ["../../packaging/sidepos.svg", "usr/share/icons/hicolor/scalable/apps/sidepos.svg", "644"],
+]
+
+[dependencies]
+dioxus = { version = "0.7.10", features = ["desktop"] }
+directories = "6.0.0"
+sidepos-core = { version = "0.1.0", path = "../sidepos-core" }

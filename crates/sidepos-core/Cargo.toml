@@ -1,0 +1,19 @@
+[package]
+name = "sidepos-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ab_glyph = "0.2.33"
+argon2 = "0.6.0"
+csv = "1.4.0"
+rusqlite = { version = "0.44.0", features = ["backup", "bundled"] }
+rustybuzz = "0.20.1"
+thiserror = "2.0.21"
+unicode-bidi = "0.3.18"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Printing"] }
