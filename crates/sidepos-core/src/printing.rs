@@ -143,6 +143,13 @@ fn list_queues() -> Result<Vec<String>> {
 mod win {
     use crate::{Error, Result};
     use windows_sys::Win32::Graphics::Printing::*;
+    // windows-sys hides OpenPrinterW behind extra feature flags (its signature mentions a GDI
+    // struct). We always pass NULL for the defaults argument, so declare the one function here
+    // instead of depending on how those features are resolved.
+    #[link(name = "winspool")]
+    unsafe extern "system" {
+        fn OpenPrinterW(name: *const u16, handle: *mut PRINTER_HANDLE, defaults: *const core::ffi::c_void) -> i32;
+    }
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
