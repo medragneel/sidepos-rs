@@ -14,6 +14,8 @@ pub struct ShiftSummary {
     pub opening_cash: i64,
     pub cash_sales: i64,
     pub cash_refunds: i64,
+    /// Cash received from customers paying off their debt during the shift.
+    pub debt_cash: i64,
     pub expected_cash: i64,
     pub counted_cash: i64,
     /// counted - expected: negative = cash short, positive = cash over.
@@ -25,6 +27,8 @@ pub struct RefundReceipt {
     pub sale_id: i64,
     pub cash_amount: i64,
     pub card_amount: i64,
+    /// Part of the refund that cancelled the customer's debt instead of returning money.
+    pub credit_amount: i64,
     /// True when nothing is left to refund on the sale (it is now marked `refunded`).
     pub complete: bool,
 }
@@ -59,7 +63,7 @@ impl Database {
         Ok(id)
     }
 
-    /// Closes the open shift. Expected cash = opening + cash taken (net of change) - cash refunded.
+    /// Closes the open shift. Expected cash = opening + cash taken (net of change) - cash refunded + cash received for customer debts.
     pub fn close_shift(&mut self, counted_cash: i64) -> Result<ShiftSummary> {
         self.require(crate::users::Permission::CloseShift, "closing a shift")?;
         if counted_cash < 0 {
@@ -85,8 +89,14 @@ impl Database {
             [id],
             |r| r.get(0),
         )?;
+        let debt_cash: i64 = tx.query_row(
+            "SELECT COALESCE(SUM(-amount),0) FROM customer_ledger
+             WHERE shift_id = ?1 AND kind = 'payment' AND method = 'cash'",
+            [id],
+            |r| r.get(0),
+        )?;
         let cash_sales = cash_in - change;
-        let expected = opening + cash_sales - cash_refunds;
+        let expected = opening + cash_sales - cash_refunds + debt_cash;
         tx.execute(
             "UPDATE shifts SET status='closed', closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
              expected_cash=?1, counted_cash=?2 WHERE id=?3",
@@ -102,6 +112,7 @@ impl Database {
             opening_cash: opening,
             cash_sales,
             cash_refunds,
+            debt_cash,
             expected_cash: expected,
             counted_cash,
             difference: counted_cash - expected,

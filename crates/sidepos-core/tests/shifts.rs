@@ -107,7 +107,7 @@ fn real_v1_database_with_data_upgrades_to_v2() {
         .unwrap();
     }
     let mut db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 10);
+    assert_eq!(db.schema_version().unwrap(), 11);
     assert_eq!(db.sales_count().unwrap(), 1, "existing data must survive the upgrade");
     db.open_shift(0).unwrap();
     db.verify_integrity().unwrap();

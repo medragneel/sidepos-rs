@@ -23,6 +23,10 @@ pub enum Permission {
     Restore,
     Discount,
     ViewAudit,
+    SellOnCredit,
+    ManageCustomers,
+    ReceivePayment,
+    AdjustDebt,
 }
 
 impl Role {
@@ -44,8 +48,8 @@ impl Role {
         use Permission::*;
         match self {
             Role::Owner => true,
-            Role::Manager => matches!(p, Sell | OpenShift | CloseShift | Refund | ManageProducts | ViewReports | Discount),
-            Role::Cashier => matches!(p, Sell | OpenShift),
+            Role::Manager => matches!(p, Sell | OpenShift | CloseShift | Refund | ManageProducts | ViewReports | Discount | SellOnCredit | ManageCustomers | ReceivePayment),
+            Role::Cashier => matches!(p, Sell | OpenShift | ReceivePayment),
         }
     }
 }

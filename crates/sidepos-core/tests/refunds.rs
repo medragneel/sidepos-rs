@@ -200,7 +200,7 @@ fn v6_database_with_a_full_refund_upgrades_and_then_allows_several_refunds() {
         .unwrap();
     }
     let mut db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 10);
+    assert_eq!(db.schema_version().unwrap(), 11);
     db.verify_integrity().unwrap();
     let r = sale(&mut db, "new", 1, 2, 0, vec![pay(PaymentMethod::Cash, 2000)]);
     let li = line_id(&db, r.sale_id);

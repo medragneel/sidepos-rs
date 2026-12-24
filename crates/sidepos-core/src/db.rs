@@ -15,6 +15,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/008_audit_append_only.sql"),
     include_str!("../migrations/009_categories.sql"),
     include_str!("../migrations/010_tax.sql"),
+    include_str!("../migrations/011_customers_credit.sql"),
 ];
 
 pub struct Database {

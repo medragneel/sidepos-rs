@@ -155,16 +155,41 @@ impl Database {
             [sale_id],
             |r| r.get(0),
         )?;
+        // Credit sales: the part the customer never paid is cancelled from their debt first, so no
+        // money goes back for it. This is limited to what they still owe (they may have paid the
+        // debt off since; then that part is returned as money like any other).
+        let (customer_id, sale_credit): (Option<i64>, i64) =
+            tx.query_row("SELECT customer_id, credit FROM sales WHERE id = ?1", [sale_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let credit_amount = match customer_id {
+            Some(cid) if sale_credit > 0 => {
+                let already: i64 = tx.query_row(
+                    "SELECT COALESCE(SUM(credit_amount),0) FROM refunds WHERE sale_id = ?1",
+                    [sale_id],
+                    |r| r.get(0),
+                )?;
+                let owed = crate::customers::balance_in(&tx, cid)?.max(0);
+                amount_total.min(sale_credit - already).min(owed).max(0)
+            }
+            _ => 0,
+        };
+        let money_back = amount_total - credit_amount;
         let card_room = (card_paid.min(total) - card_back).max(0);
-        let card_amount = amount_total.min(card_room);
-        let cash_amount = amount_total - card_amount;
+        let card_amount = money_back.min(card_room);
+        let cash_amount = money_back - card_amount;
 
         tx.execute(
-            "INSERT INTO refunds (sale_id, shift_id, cash_amount, card_amount, reason)
-             VALUES (?1, (SELECT id FROM shifts WHERE status='open'), ?2, ?3, ?4)",
-            params![sale_id, cash_amount, card_amount, reason],
+            "INSERT INTO refunds (sale_id, shift_id, cash_amount, card_amount, credit_amount, reason)
+             VALUES (?1, (SELECT id FROM shifts WHERE status='open'), ?2, ?3, ?4, ?5)",
+            params![sale_id, cash_amount, card_amount, credit_amount, reason],
         )?;
         let refund_id = tx.last_insert_rowid();
+        if credit_amount > 0 {
+            tx.execute(
+                "INSERT INTO customer_ledger (customer_id, kind, amount, sale_id, refund_id, shift_id)
+                 VALUES (?1, 'refund', ?2, ?3, ?4, (SELECT id FROM shifts WHERE status='open'))",
+                params![customer_id, -credit_amount, sale_id, refund_id],
+            )?;
+        }
 
         let mut all_done = true;
         for (idx, qty, amount, cost) in &parts {
@@ -191,9 +216,9 @@ impl Database {
         let action = if all_done { "sale_refunded" } else { "sale_partially_refunded" };
         tx.execute(
             "INSERT INTO audit_log (action, detail) VALUES (?1, ?2)",
-            params![action, format!("sale={sale_id} cash={cash_amount} card={card_amount} reason={reason}")],
+            params![action, format!("sale={sale_id} cash={cash_amount} card={card_amount} credit={credit_amount} reason={reason}")],
         )?;
         tx.commit()?;
-        Ok(RefundReceipt { sale_id, cash_amount, card_amount, complete: all_done })
+        Ok(RefundReceipt { sale_id, cash_amount, card_amount, credit_amount, complete: all_done })
     }
 }

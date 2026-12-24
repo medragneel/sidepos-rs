@@ -91,7 +91,7 @@ fn main() {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Tab { Pos, Products, History, Reports, Settings, Users, Audit }
+enum Tab { Pos, Products, History, Customers, Reports, Settings, Users, Audit }
 
 #[component]
 fn App() -> Element {
@@ -159,6 +159,9 @@ fn App() -> Element {
                     button { class: if tab() == Tab::Products { "active" } else { "" }, onclick: move |_| tab.set(Tab::Products), {tr("Products")} }
                 }
                 button { class: if tab() == Tab::History { "active" } else { "" }, onclick: move |_| tab.set(Tab::History), {tr("History")} }
+                if can(Permission::Sell) {
+                    button { class: if tab() == Tab::Customers { "active" } else { "" }, onclick: move |_| tab.set(Tab::Customers), {tr("Customers")} }
+                }
                 if can(Permission::ViewReports) {
                     button { class: if tab() == Tab::Reports { "active" } else { "" }, onclick: move |_| tab.set(Tab::Reports), {tr("Reports")} }
                 }
@@ -187,9 +190,10 @@ fn App() -> Element {
                         Some(sh) => rsx! { ShiftBar { opening: sh.opening_cash } PosScreen {} },
                         None => rsx! { OpenShift {} },
                     },
-                    Tab::Products => rsx! { ProductsScreen {} CategoriesPanel {} ProductCsv {} },
+                    Tab::Products => rsx! { ProductsScreen {} LabelsPanel {} CategoriesPanel {} ProductCsv {} },
                     Tab::History => rsx! { HistoryScreen {} },
-                    Tab::Reports => rsx! { ReportsScreen {} CategoryReport {} TaxReport {} SalesCsv {} },
+                    Tab::Customers => rsx! { CustomersScreen {} },
+                    Tab::Reports => rsx! { ReportsScreen {} DebtReport {} CategoryReport {} TaxReport {} SalesCsv {} },
                     Tab::Settings => rsx! { SettingsScreen {} },
                     Tab::Users => rsx! { UsersScreen {} },
                     Tab::Audit => rsx! { AuditScreen {} AuditCsv {} },
@@ -219,6 +223,21 @@ fn PosScreen() -> Element {
     let mut msg = use_signal(|| Option::<(bool, String)>::None);
     let mut key = use_signal(new_key);
     let mut receipt_id = consume_context::<Signal<Option<i64>>>();
+    // Selling on account (credit): which customer, how much is paid now.
+    let can_credit = consume_context::<Signal<Option<User>>>()()
+        .map(|u| u.role.can(Permission::SellOnCredit))
+        .unwrap_or(false);
+    let mut on_account = use_signal(|| false);
+    let mut cust_q = use_signal(String::new);
+    let mut cust_id = use_signal(String::new);
+    let mut paid_now = use_signal(String::new);
+    let customers = {
+        let db = db.clone();
+        use_memo(move || {
+            let _ = refresh();
+            if on_account() { db.lock().unwrap().list_customers(&cust_q(), false).unwrap_or_default() } else { vec![] }
+        })
+    };
 
     let products = {
         let db = db.clone();
@@ -241,7 +260,17 @@ fn PosScreen() -> Element {
     let total: Money = calc.iter().map(|(g, d)| g - d.as_ref().copied().unwrap_or(0)).sum();
 
     // Live helper under the payment inputs.
-    let hint: Option<String> = match mode() {
+    let chosen_customer = customers().into_iter().find(|c| c.id.to_string() == cust_id());
+    let credit_hint: Option<String> = if on_account() {
+        let now = parse_amount(&paid_now()).unwrap_or(0).max(0);
+        let credit = (total - now).max(0);
+        chosen_customer.as_ref().map(|c| {
+            let mut t = tf("On account {0} • owes {1} after this sale", &[fmt_cur(credit), fmt_cur(c.balance + credit)]);
+            if let Some(l) = c.credit_limit { t.push_str(&tf(" • limit {0}", &[fmt_cur(l)])); }
+            t
+        })
+    } else { None };
+    let hint: Option<String> = if on_account() { credit_hint } else { match mode() {
         PayMode::Cash => parse_amount(&tendered()).ok().filter(|t| *t >= total && total > 0)
             .map(|t| tf("Change to give: {0}", &[fmt_cur(t - total)])),
         PayMode::Card => Some(tf("Card will be charged {0}", &[fmt_cur(total)])),
@@ -252,7 +281,7 @@ fn PosScreen() -> Element {
                 None => tf("Cash due {0}", &[fmt_cur(rest)]),
             }
         }),
-    };
+    } };
 
     let mut add = move |p: Product| {
         let mut c = cart.write();
@@ -283,6 +312,37 @@ fn PosScreen() -> Element {
     let pay = {
         let db = db.clone();
         move |_| {
+            if on_account() {
+                let Ok(cid) = cust_id().parse::<i64>() else { msg.set(Some((false, tr("Choose a customer")))); return; };
+                let now = if paid_now().trim().is_empty() { 0 } else {
+                    match parse_amount(&paid_now()) { Ok(v) => v, Err(e) => { msg.set(Some((false, format!("{}: {}", tr("paid now"), tr(&e))))); return; } }
+                };
+                if now < 0 || now >= total {
+                    msg.set(Some((false, tr("Paid now must be less than the total (use Cash to be paid in full)")))); return;
+                }
+                let lines = cart().iter().map(|c| CartLine {
+                    product_id: c.product.id,
+                    qty: c.qty,
+                    discount: parse_discount(c.product.price * c.qty, &c.discount).unwrap_or(0),
+                }).collect();
+                let payments = if now > 0 { vec![PaymentInput { method: PaymentMethod::Cash, amount: now }] } else { vec![] };
+                let res = db.lock().unwrap().checkout_on_credit(CheckoutRequest { idempotency_key: key(), lines, payments }, cid, total - now);
+                match res {
+                    Ok(r) => {
+                        msg.set(Some((true, tf("{0} saved. On account: {1}", &[r.receipt_no.clone(), fmt_cur(total - now)]))));
+                        receipt_id.set(Some(r.sale_id));
+                        cart.set(vec![]);
+                        paid_now.set(String::new());
+                        cust_id.set(String::new());
+                        cust_q.set(String::new());
+                        on_account.set(false);
+                        key.set(new_key());
+                        refresh += 1;
+                    }
+                    Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+                }
+                return;
+            }
             let amount = |s: String, what: &str| -> Result<Option<Money>, String> {
                 if s.trim().is_empty() { Ok(None) } else { parse_amount(&s).map(Some).map_err(|e| format!("{what}: {}", tr(&e))) }
             };
@@ -364,20 +424,35 @@ fn PosScreen() -> Element {
                 }
                 div { class: "total", span { {tr("Total")} } strong { "{fmt_cur(total)}" } }
                 div { class: "row",
-                    button { class: if mode() == PayMode::Cash { "active" } else { "" }, onclick: move |_| mode.set(PayMode::Cash), {tr("Cash")} }
-                    button { class: if mode() == PayMode::Card { "active" } else { "" }, onclick: move |_| mode.set(PayMode::Card), {tr("Card")} }
-                    button { class: if mode() == PayMode::Split { "active" } else { "" }, onclick: move |_| mode.set(PayMode::Split), {tr("Split")} }
+                    button { class: if !on_account() && mode() == PayMode::Cash { "active" } else { "" }, onclick: move |_| { on_account.set(false); mode.set(PayMode::Cash) }, {tr("Cash")} }
+                    button { class: if !on_account() && mode() == PayMode::Card { "active" } else { "" }, onclick: move |_| { on_account.set(false); mode.set(PayMode::Card) }, {tr("Card")} }
+                    button { class: if !on_account() && mode() == PayMode::Split { "active" } else { "" }, onclick: move |_| { on_account.set(false); mode.set(PayMode::Split) }, {tr("Split")} }
+                    if can_credit {
+                        button { class: if on_account() { "active" } else { "" }, onclick: move |_| on_account.set(true), {tr("On account")} }
+                    }
                 }
-                if mode() == PayMode::Split {
+                if on_account() {
+                    input { placeholder: tr("Search customers…"), value: "{cust_q}", oninput: move |e| cust_q.set(e.value()) }
+                    select { onchange: move |e| cust_id.set(e.value()),
+                        option { value: "", selected: cust_id().is_empty(), {tr("— choose customer —")} }
+                        for c in customers() {
+                            option { key: "{c.id}", value: "{c.id}", selected: cust_id() == c.id.to_string(),
+                                {if c.balance > 0 { format!("{} ({})", c.name, fmt_money(c.balance)) } else { c.name.clone() }} }
+                        }
+                    }
+                    input { placeholder: tr("Paid now in cash (optional)"), value: "{paid_now}", oninput: move |e| paid_now.set(e.value()) }
+                }
+                if !on_account() && mode() == PayMode::Split {
                     input { placeholder: tr("Card amount"), value: "{card_in}", oninput: move |e| card_in.set(e.value()) }
                 }
-                if mode() != PayMode::Card {
+                if !on_account() && mode() != PayMode::Card {
                     input { placeholder: if mode() == PayMode::Split { tr("Cash received (blank = exact rest)") } else { tr("Cash received (blank = exact)") },
                         value: "{tendered}", oninput: move |e| tendered.set(e.value()) }
                 }
                 if let Some(h) = hint { div { class: "muted", "{h}" } }
                 if let Some(e) = disc_error { div { class: "msg err", "{e}" } }
-                button { class: "primary", disabled: cart().is_empty() || total <= 0 || calc.iter().any(|(_, d)| d.is_err()), onclick: pay, {tf("Charge {0}", &[fmt_cur(total)])} }
+                button { class: "primary", disabled: cart().is_empty() || total <= 0 || calc.iter().any(|(_, d)| d.is_err()) || (on_account() && cust_id().is_empty()), onclick: pay,
+                    if on_account() { {tf("Put {0} on account", &[fmt_cur(total)])} } else { {tf("Charge {0}", &[fmt_cur(total)])} } }
                 button { disabled: cart().is_empty(), onclick: move |_| { cart.set(vec![]); key.set(new_key()); }, {tr("Clear")} }
                 if let Some((ok, text)) = msg() {
                     div { class: if ok { "msg ok" } else { "msg err" }, "{text}" }
@@ -695,7 +770,7 @@ fn CategoriesPanel() -> Element {
                                 } else { "{c.name}" }
                             }
                             td { class: "muted", {tf("{0} products", &[c.products.to_string()])} }
-                            td {
+                            td { class: "actions",
                                 if let Some((eid, text)) = editing().filter(|(eid, _)| *eid == c.id) {
                                     button { onclick: {
                                         let db = db.clone();
@@ -769,10 +844,15 @@ fn ShiftBar(opening: Money) -> Element {
                 let diff = if s.difference == 0 { tr("balanced") }
                     else if s.difference < 0 { tf("SHORT by {0}", &[fmt_money(-s.difference)]) }
                     else { tf("OVER by {0}", &[fmt_money(s.difference)]) };
-                notice.set(Some(tf(
+                let mut text = tf(
                     "Shift closed. Expected {0}, counted {1} — {2}.",
                     &[fmt_money(s.expected_cash), fmt_money(s.counted_cash), diff],
-                )));
+                );
+                if s.debt_cash > 0 {
+                    text.push(' ');
+                    text.push_str(&tf("Includes {0} received from customers paying their debt.", &[fmt_money(s.debt_cash)]));
+                }
+                notice.set(Some(text));
                 err.set(None);
                 refresh += 1;
             }
@@ -819,15 +899,17 @@ fn HistoryScreen() -> Element {
                 RefundPanel { key: "{id}", sale_id: id, msg, on_close: move |_| refunding.set(None) }
             }
             table {
-                thead { tr { th { {tr("Receipt")} } th { {tr("Date (UTC)")} } th { {tr("Total")} } th { {tr("Refunded")} } th { {tr("Status")} } th { "" } } }
+                thead { tr { th { {tr("Receipt")} } th { {tr("Date (UTC)")} } th { {tr("Total")} } th { {tr("Customer")} } th { {tr("On account")} } th { {tr("Refunded")} } th { {tr("Status")} } th { "" } } }
                 tbody {
                     for s in sales() {
                         tr { key: "{s.id}",
                             td { "{s.receipt_no}" } td { "{s.created_at}" } td { "{fmt_money(s.total)}" }
+                            td { if let Some(c) = &s.customer { "{c}" } }
+                            td { if s.credit > 0 { "{fmt_money(s.credit)}" } }
                             td { if s.refunded > 0 { "{fmt_money(s.refunded)}" } }
                             td { class: if s.status == "completed" && s.refunded == 0 { "" } else { "low" },
                                 if s.status == "completed" && s.refunded > 0 { {tr("partly refunded")} } else { {tr(&s.status)} } }
-                            td {
+                            td { class: "actions",
                                 button { onclick: { let id = s.id; move |_| receipt_id.set(Some(id)) }, {tr("Receipt")} }
                                 if s.status == "completed" && can_refund {
                                     button { onclick: { let id = s.id; move |_| { msg.set(None); refunding.set(Some(id)) } }, {tr("Refund…")} }
@@ -871,7 +953,12 @@ fn RefundPanel(sale_id: i64, msg: Signal<Option<(bool, String)>>, on_close: Even
             match res {
                 Ok(r) => {
                     let what = if r.complete { tr("Sale fully refunded") } else { tr("Items refunded") };
-                    msg.set(Some((true, tf("{0}: cash {1} / card {2}", &[what, fmt_cur(r.cash_amount), fmt_cur(r.card_amount)]))));
+                    let text = if r.credit_amount > 0 {
+                        tf("{0}: cash {1} / card {2} / debt cancelled {3}", &[what, fmt_cur(r.cash_amount), fmt_cur(r.card_amount), fmt_cur(r.credit_amount)])
+                    } else {
+                        tf("{0}: cash {1} / card {2}", &[what, fmt_cur(r.cash_amount), fmt_cur(r.card_amount)])
+                    };
+                    msg.set(Some((true, text)));
                     refresh += 1;
                     on_close.call(());
                 }
@@ -2015,6 +2102,416 @@ fn ProductCsv() -> Element {
                     }
                 }
             }
+        }
+    }
+}
+
+
+#[component]
+fn CustomersScreen() -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let me = consume_context::<Signal<Option<User>>>()();
+    let can_manage = me.as_ref().map(|u| u.role.can(Permission::ManageCustomers)).unwrap_or(false);
+    let mut q = use_signal(String::new);
+    let mut show_hidden = use_signal(|| false);
+    let (mut name, mut phone, mut note, mut limit) = (use_signal(String::new), use_signal(String::new), use_signal(String::new), use_signal(String::new));
+    let mut editing = use_signal(|| Option::<i64>::None);
+    let mut open = use_signal(|| Option::<i64>::None);
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+
+    let list = {
+        let db = db.clone();
+        use_memo(move || {
+            let _ = refresh();
+            db.lock().unwrap().list_customers(&q(), show_hidden()).unwrap_or_default()
+        })
+    };
+    let mut clear_form = move || {
+        for sig in [&mut name, &mut phone, &mut note, &mut limit] { sig.set(String::new()); }
+        editing.set(None);
+    };
+    let save = {
+        let db = db.clone();
+        move |_| {
+            let credit_limit = if limit().trim().is_empty() { None } else {
+                match parse_amount(&limit()) { Ok(v) => Some(v), Err(e) => { msg.set(Some((false, format!("{}: {}", tr("credit limit"), tr(&e))))); return; } }
+            };
+            let c = sidepos_core::customers::NewCustomer { name: name(), phone: phone(), note: note(), credit_limit };
+            let res = {
+                let mut d = db.lock().unwrap();
+                match editing() {
+                    Some(id) => d.update_customer(id, &c).map(|_| tr("Changes saved")),
+                    None => d.add_customer(&c).map(|_| tr("Customer added")),
+                }
+            };
+            match res {
+                Ok(t) => { clear_form(); msg.set(Some((true, t))); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+
+    rsx! {
+        div { class: "products",
+            if can_manage {
+                section { class: "panel form",
+                    h2 { if editing().is_some() { {tr("Edit customer")} } else { {tr("New customer")} } }
+                    input { placeholder: tr("Name"), value: "{name}", oninput: move |e| name.set(e.value()) }
+                    input { placeholder: tr("Phone"), value: "{phone}", oninput: move |e| phone.set(e.value()) }
+                    input { placeholder: tr("Note (optional)"), value: "{note}", oninput: move |e| note.set(e.value()) }
+                    input { placeholder: tr("Credit limit (blank = no limit)"), value: "{limit}", oninput: move |e| limit.set(e.value()) }
+                    button { class: "primary", onclick: save, if editing().is_some() { {tr("Save changes")} } else { {tr("Add customer")} } }
+                    if editing().is_some() { button { onclick: move |_| { clear_form(); msg.set(None); }, {tr("Cancel")} } }
+                    if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+                }
+            }
+            section { class: "panel",
+                div { class: "row spread",
+                    h2 { {tr("Customers")} }
+                    if can_manage {
+                        label { class: "check",
+                            input { r#type: "checkbox", checked: show_hidden(), onchange: move |e| show_hidden.set(e.checked()) }
+                            {tr("Show hidden")}
+                        }
+                    }
+                }
+                input { placeholder: tr("Search customers…"), value: "{q}", oninput: move |e| q.set(e.value()) }
+                if !can_manage { if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } } }
+                if let Some(id) = open() {
+                    AccountPanel { key: "{id}", customer_id: id, msg, on_close: move |_| open.set(None) }
+                }
+                if list().is_empty() { p { class: "muted", {tr("No customers yet.")} } }
+                table {
+                    thead { tr { th { {tr("Name")} } th { {tr("Phone")} } th { {tr("Owes")} } th { {tr("Limit")} } th { "" } } }
+                    tbody {
+                        for c in list() {
+                            tr { key: "{c.id}", class: if c.active { "" } else { "muted" },
+                                td { "{c.name}" if !c.active { " ({tr(\"hidden\")})" } }
+                                td { "{c.phone}" }
+                                td { class: if c.balance > 0 { "low" } else { "" }, "{fmt_money(c.balance)}" }
+                                td { if let Some(l) = c.credit_limit { "{fmt_money(l)}" } }
+                                td { class: "actions",
+                                    button { onclick: { let id = c.id; move |_| { msg.set(None); open.set(Some(id)) } }, {tr("Account")} }
+                                    if can_manage {
+                                        button { onclick: { let c = c.clone(); move |_| {
+                                            name.set(c.name.clone()); phone.set(c.phone.clone()); note.set(c.note.clone());
+                                            limit.set(c.credit_limit.map(fmt_money).unwrap_or_default());
+                                            editing.set(Some(c.id)); msg.set(None);
+                                        } }, {tr("Edit")} }
+                                        button { onclick: { let (id, active) = (c.id, c.active); let db = db.clone(); move |_| {
+                                            let r = db.lock().unwrap().set_customer_active(id, !active);
+                                            match r { Ok(_) => refresh += 1, Err(e) => msg.set(Some((false, tr(&e.to_string())))) }
+                                        } }, if c.active { {tr("Hide")} } else { {tr("Show")} } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One customer's statement, with the forms to take a payment (and, for the owner, adjust).
+#[component]
+fn AccountPanel(customer_id: i64, msg: Signal<Option<(bool, String)>>, on_close: EventHandler<()>) -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let me = consume_context::<Signal<Option<User>>>()();
+    let can_receive = me.as_ref().map(|u| u.role.can(Permission::ReceivePayment)).unwrap_or(false);
+    let can_adjust = me.as_ref().map(|u| u.role.can(Permission::AdjustDebt)).unwrap_or(false);
+    let mut amount = use_signal(String::new);
+    let mut by_card = use_signal(|| false);
+    let mut pay_note = use_signal(String::new);
+    let mut adj = use_signal(String::new);
+    let mut adj_note = use_signal(String::new);
+
+    let cust = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().get_customer(customer_id).ok() })
+    };
+    let stmt = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().customer_statement(customer_id).unwrap_or_default() })
+    };
+    let Some(c) = cust() else { return rsx! {}; };
+
+    let receive = {
+        let db = db.clone();
+        move |_| {
+            let a = match parse_amount(&amount()) { Ok(v) => v, Err(e) => { msg.set(Some((false, tr(&e)))); return; } };
+            let m = if by_card() { PaymentMethod::Card } else { PaymentMethod::Cash };
+            let r = db.lock().unwrap().receive_payment(customer_id, a, m, &pay_note());
+            match r {
+                Ok(left) => {
+                    msg.set(Some((true, tf("Payment received. Still owes {0}", &[fmt_cur(left)]))));
+                    amount.set(String::new()); pay_note.set(String::new());
+                    refresh += 1;
+                }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    let adjust = {
+        let db = db.clone();
+        move |_| {
+            // Typing 5 adds 5 to the debt; -5 reduces it.
+            let t = adj().trim().to_string();
+            let (neg, digits) = match t.strip_prefix('-') { Some(r) => (true, r.trim().to_string()), None => (false, t) };
+            let a = match parse_amount(&digits) { Ok(v) => v, Err(e) => { msg.set(Some((false, tr(&e)))); return; } };
+            let r = db.lock().unwrap().adjust_debt(customer_id, if neg { -a } else { a }, &adj_note());
+            match r {
+                Ok(left) => {
+                    msg.set(Some((true, tf("Debt adjusted. Now owes {0}", &[fmt_cur(left)]))));
+                    adj.set(String::new()); adj_note.set(String::new());
+                    refresh += 1;
+                }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+
+    rsx! {
+        div { class: "refundbox",
+            div { class: "row spread",
+                h3 { {tf("{0} owes {1}", &[c.name.clone(), fmt_cur(c.balance)])} }
+                button { onclick: move |_| on_close.call(()), {tr("Close")} }
+            }
+            if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+            if can_receive && c.balance > 0 {
+                div { class: "row",
+                    input { placeholder: tr("Amount received"), value: "{amount}", oninput: move |e| amount.set(e.value()) }
+                    button { onclick: move |_| amount.set(fmt_money(c.balance)), {tr("All")} }
+                    button { class: if !by_card() { "active" } else { "" }, onclick: move |_| by_card.set(false), {tr("Cash")} }
+                    button { class: if by_card() { "active" } else { "" }, onclick: move |_| by_card.set(true), {tr("Card")} }
+                }
+                div { class: "row",
+                    input { placeholder: tr("Note (optional)"), value: "{pay_note}", oninput: move |e| pay_note.set(e.value()) }
+                    button { class: "primary", onclick: receive, {tr("Receive payment")} }
+                }
+            }
+            if can_adjust {
+                div { class: "row",
+                    input { placeholder: tr("Adjust debt: 500 adds, -500 reduces"), value: "{adj}", oninput: move |e| adj.set(e.value()) }
+                    input { placeholder: tr("Reason (required)"), value: "{adj_note}", oninput: move |e| adj_note.set(e.value()) }
+                    button { onclick: adjust, {tr("Adjust")} }
+                }
+            }
+            table {
+                thead { tr { th { {tr("Date (UTC)")} } th { {tr("Type")} } th { {tr("Amount")} } th { {tr("Balance")} } th { {tr("Note")} } } }
+                tbody {
+                    for e in stmt().into_iter().rev() {
+                        tr { key: "{e.id}",
+                            td { "{e.created_at}" }
+                            td { {tr(&e.kind)} if let Some(r) = &e.receipt_no { " {r}" } if let Some(m) = &e.method { " ({tr(m)})" } }
+                            td { class: if e.amount > 0 { "low" } else { "" }, {if e.amount > 0 { format!("+{}", fmt_money(e.amount)) } else { fmt_money(e.amount) }} }
+                            td { "{fmt_money(e.balance_after)}" }
+                            td { "{e.note}" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn DebtReport() -> Element {
+    let db = consume_context::<Db>();
+    let refresh = consume_context::<Signal<u32>>();
+    let fmt = use_signal(|| CsvFormat::EXCEL_FR);
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let rep = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().debt_report().ok() })
+    };
+    let export = {
+        let db = db.clone();
+        move |_| {
+            let res = db.lock().unwrap().export_debts_csv(fmt());
+            msg.set(Some(match res {
+                Ok(bytes) => match save_export(&db, "debts", &bytes) {
+                    Ok(p) => (true, tf("Saved: {0}", &[p.display().to_string()])),
+                    Err(e) => (false, e),
+                },
+                Err(e) => (false, tr(&e.to_string())),
+            }));
+        }
+    };
+    rsx! {
+        section { class: "panel spaced-top",
+            div { class: "row spread",
+                h2 { {tr("Who owes me")} }
+                if let Some(r) = rep() { strong { {tf("Total owed: {0}", &[fmt_cur(r.total)])} } }
+            }
+            match rep() {
+                Some(r) if !r.rows.is_empty() => rsx! {
+                    table {
+                        thead { tr { th { {tr("Name")} } th { {tr("Phone")} } th { {tr("Owes")} } th { {tr("Limit")} } th { {tr("Last activity")} } } }
+                        tbody {
+                            for d in r.rows {
+                                tr { key: "{d.customer_id}",
+                                    td { "{d.name}" } td { "{d.phone}" }
+                                    td { class: "low", "{fmt_money(d.balance)}" }
+                                    td { if let Some(l) = d.credit_limit { "{fmt_money(l)}" } }
+                                    td { "{d.last_activity}" }
+                                }
+                            }
+                        }
+                    }
+                },
+                _ => rsx! { p { class: "muted", {tr("Nobody owes anything.")} } },
+            }
+            FormatPicker { fmt }
+            div { class: "row", button { onclick: export, {tr("Export debts (CSV)")} } }
+            ExportResult { msg }
+        }
+    }
+}
+
+
+/// Price labels: pick products and copies, then print a sheet from the browser or use the thermal printer.
+#[component]
+fn LabelsPanel() -> Element {
+    use sidepos_core::labels::{labels_escpos, labels_pdf, layout_by_key, LabelItem, LabelStyle, LAYOUTS};
+    let db = consume_context::<Db>();
+    let refresh = consume_context::<Signal<u32>>();
+    let mut query = use_signal(String::new);
+    let mut chosen = use_signal(Vec::<(Product, u32)>::new);
+    let mut layout = use_signal(|| LAYOUTS[0].key.to_string());
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let saved_tagline = db.lock().unwrap().label_tagline();
+    let mut tagline = use_signal(move || saved_tagline.clone());
+
+    let found = {
+        let db = db.clone();
+        use_memo(move || {
+            let _ = refresh();
+            if query().trim().is_empty() { vec![] } else {
+                db.lock().unwrap().search_products_in(&query(), CategoryFilter::All).unwrap_or_default().into_iter().take(8).collect()
+            }
+        })
+    };
+    let currency = || CURRENCY.read().map(|c| c.clone()).unwrap_or_default();
+    let items = {
+        let db = db.clone();
+        move || -> Vec<LabelItem> {
+            let cats = db.lock().unwrap().list_categories().unwrap_or_default();
+            chosen().iter().map(|(p, n)| {
+                let cat = p.category_id.and_then(|id| cats.iter().find(|c| c.id == id)).map(|c| c.name.clone());
+                LabelItem::from_product(p, cat, *n)
+            }).collect()
+        }
+    };
+    let total: u32 = chosen().iter().map(|(_, n)| *n).sum();
+
+    let add_all = {
+        let db = db.clone();
+        move |_| {
+            let all = db.lock().unwrap().list_products(false).unwrap_or_default();
+            chosen.set(all.into_iter().map(|p| (p, 1)).collect());
+        }
+    };
+    let stock_copies = move |_| {
+        for (p, n) in chosen.write().iter_mut() { *n = p.stock.clamp(1, 500) as u32; }
+    };
+
+    let sheet = {
+        let db = db.clone();
+        let items = items.clone();
+        move |_| {
+            let l = layout_by_key(&layout());
+            // Build the items first: this reads the database, so it must happen before the lock below is taken.
+            let label_items = items();
+            let res: Result<std::path::PathBuf, String> = (|| {
+                let mut d = db.lock().unwrap();
+                d.set_label_tagline(&tagline()).map_err(|e| tr(&e.to_string()))?;
+                let (shop, tag) = d.label_header();
+                let style = LabelStyle { shop, tagline: tag, currency: currency(), lang: *LANG.read() };
+                let pdf = labels_pdf(&label_items, l, &style).map_err(|e| tr(&e.to_string()))?;
+                let stamp = d.local_stamp().map_err(|e| tr(&e.to_string()))?;
+                let dir = exports_dir();
+                std::fs::create_dir_all(&dir).map_err(|e| tf("cannot create {0}: {1}", &[dir.display().to_string(), tr(&e.to_string())]))?;
+                let path = dir.join(format!("labels-{stamp}.pdf"));
+                std::fs::write(&path, pdf).map_err(|e| tf("cannot write {0}: {1}", &[path.display().to_string(), tr(&e.to_string())]))?;
+                Ok(path)
+            })();
+            match res {
+                Ok(p) => { open_folder(&p); msg.set(Some((true, tf("Labels saved as a PDF and opened. File: {0}", &[p.display().to_string()])))); }
+                Err(e) => msg.set(Some((false, e))),
+            }
+        }
+    };
+    let thermal = {
+        let db = db.clone();
+        move |_| {
+            let cfg = db.lock().unwrap().print_settings().unwrap_or(sidepos_core::printing::PrintSettings {
+                target: None, paper_mm: 58, lang: sidepos_core::receipt::Lang::En,
+            });
+            let (target, label) = effective_target(&cfg);
+            let res = labels_escpos(&items(), cfg.paper_mm, &currency()).and_then(|b| sidepos_core::printing::send(&target, &b));
+            match res {
+                Ok(_) => msg.set(Some((true, tf("Sent to {0}: {1}", &[tr(&label), target.to_setting()])))),
+                Err(e) => msg.set(Some((false, tf("Print failed: {0}", &[tr(&e.to_string())])))),
+            }
+        }
+    };
+
+    rsx! {
+        section { class: "panel spaced-top",
+            h2 { {tr("Price labels")} }
+            p { class: "muted", {tr("Choose products and how many labels of each. The barcode uses the product's barcode, or its SKU if it has none.")} }
+            div { class: "row",
+                input { placeholder: tr("Search a product to add…"), value: "{query}", oninput: move |e| query.set(e.value()) }
+                button { onclick: add_all, {tr("Add all products")} }
+            }
+            if !found().is_empty() {
+                div { class: "chips",
+                    for p in found() {
+                        button { key: "{p.id}", class: "chip", onclick: { let p = p.clone(); move |_| {
+                            let mut c = chosen.write();
+                            if !c.iter().any(|(x, _)| x.id == p.id) { c.push((p.clone(), 1)); }
+                        } }, "+ {p.name}" }
+                    }
+                }
+            }
+            if !chosen().is_empty() {
+                table {
+                    thead { tr { th { {tr("Item")} } th { {tr("Price")} } th { {tr("Labels")} } th { "" } } }
+                    tbody {
+                        for (i, (p, n)) in chosen().into_iter().enumerate() {
+                            tr { key: "{p.id}",
+                                td { "{p.name}" } td { "{fmt_money(p.price)}" }
+                                td { class: "actions",
+                                    button { onclick: move |_| { let c = &mut chosen.write()[i].1; if *c > 1 { *c -= 1 } }, "−" }
+                                    span { class: "qtybox", "{n}" }
+                                    button { onclick: move |_| { let c = &mut chosen.write()[i].1; if *c < 500 { *c += 1 } }, "+" }
+                                }
+                                td { class: "actions", button { onclick: move |_| { chosen.write().remove(i); }, {tr("Remove")} } }
+                            }
+                        }
+                    }
+                }
+                div { class: "row",
+                    button { onclick: stock_copies, {tr("One label per unit in stock")} }
+                    button { onclick: move |_| chosen.set(vec![]), {tr("Clear")} }
+                    strong { class: "grow", {tf("{0} labels", &[total.to_string()])} }
+                }
+                select { onchange: move |e| layout.set(e.value()),
+                    for l in LAYOUTS { option { key: "{l.key}", value: "{l.key}", selected: layout() == l.key, {tr(l.title)} } }
+                }
+                div { class: "row",
+                    input { placeholder: tr("Tagline (empty = receipt footer)"), value: "{tagline}", oninput: move |e| tagline.set(e.value()) }
+                }
+                p { class: "muted", {tr("The label header uses the shop name from Settings > General. The tagline is the receipt footer unless you type one above.")} }
+                div { class: "row",
+                    button { class: "primary", onclick: sheet, {tr("Save labels as PDF")} }
+                    button { onclick: thermal, {tr("Print on receipt printer")} }
+                }
+            }
+            if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
         }
     }
 }

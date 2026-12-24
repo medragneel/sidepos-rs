@@ -115,3 +115,29 @@ td.tick input, th.tick input { width:auto; margin:0; }
 [dir="rtl"] th, [dir="rtl"] td { text-align:start; }
 [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea { text-align:start; }
 [dir="rtl"] input[type="password"], [dir="rtl"] input.scan { direction:ltr; text-align:end; }
+
+/* Spacing: rows of buttons/inputs, table action cells, panel headers */
+.row { flex-wrap:wrap; align-items:center; gap:10px; }
+.row > input, .row > select { flex:1 1 160px; min-width:0; margin-bottom:0; }
+.row > button { white-space:nowrap; }
+.row > .grow { flex:1; }
+td.actions { white-space:nowrap; text-align:end; }
+td.actions button { padding:5px 12px; font-size:13px; margin-inline-start:0; }
+td.actions button + button, td.actions .qtybox + button, td.actions button + .qtybox { margin-inline-start:8px; }
+td.actions .qtybox { margin-inline:4px; }
+.panel h2 { margin:0 0 12px; }
+.panel .row.spread h2 { margin-bottom:0; }
+.panel > .row, .panel > table, .panel > p.muted { margin-bottom:12px; }
+.refundbox .row { gap:10px; margin-top:10px; margin-bottom:0; }
+.refundbox .row.spread { margin-top:0; margin-bottom:8px; }
+.panel > .msg, .refundbox > .msg { margin:10px 0; }
+td, th { vertical-align:middle; }
+
+/* Login / first-run screens: air between the tiles, PIN field and buttons */
+.narrow .grid { gap:12px; margin:10px 0 16px; }
+.narrow input { margin-bottom:12px; }
+.narrow > button { display:block; width:100%; margin-top:10px; padding:11px 14px; }
+.narrow > button.linkbtn { width:auto; margin:16px auto 0; padding:6px 10px; }
+.narrow > .msg { margin:12px 0 0; }
+.narrow h2 { margin:0 0 14px; }
+.authwrap .row { gap:12px; }

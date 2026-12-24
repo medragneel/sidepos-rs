@@ -138,7 +138,7 @@ fn old_schema_backup_is_upgraded_on_restore() {
     let mut db = Database::open(dir.path().join("live.db")).unwrap();
     db.add_product(product("NEW", 1)).unwrap();
     db.restore_from_backup(&old, dir.path().join("safety")).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 10);
+    assert_eq!(db.schema_version().unwrap(), 11);
     let p = db.search_products("").unwrap();
     assert_eq!(p.len(), 1);
     assert_eq!(p[0].sku, "OLD");

@@ -106,6 +106,26 @@ Data file: per-user app data dir (`sidePos/sidepos.db`).
 - Not translated: product names and other data you type, audit-log detail lines (technical), CSV column headers (kept stable for your accountant's spreadsheets), file names.
 - Numbers stay in Western digits (0-9). The Arabic text was written by me, not a professional translator: please have a native speaker read it, especially the accounting terms (TVA, HT, TTC).
 
+## Customers and credit (dette)
+
+- **Customers tab**: name, phone (unique when given), note and an optional credit limit. Customers are never deleted, only hidden, so old sales keep their name.
+- **Selling on account**: at checkout choose *On account*, pick the customer and optionally enter what they pay now in cash. The rest becomes debt in one atomic transaction with the sale and the stock movement. A credit limit is checked against what they already owe.
+- **Payments**: on a customer's *Account* you can receive cash or card against their debt. Paying more than is owed is refused. Cash payments count in the open shift's expected cash, so the drawer still balances; card payments do not.
+- **Refunds** of a credit sale cancel the debt first; only the rest goes back as card or cash. A debt can never go negative.
+- **Ledger**: every change is an append-only line (sale, payment, refund, adjustment) that cannot be edited or deleted, even with raw SQL; the debt is always the sum of the ledger. The owner can adjust a debt (write-off, correction) with a mandatory reason; it is audited.
+- **Who owes me** (Reports): everyone with a balance, biggest first, total, CSV export for the accountant.
+- **Permissions**: owner everything; manager can sell on credit, manage customers and receive payments; cashier can sell, open shifts and receive payments (no credit sales, no customer editing). Only the owner adjusts debts.
+- Receipts show the customer and the amount on account. Reports' revenue includes credit sales while the cash/card columns exclude them.
+- Limitations: no interest, no instalment plans, no SMS reminders (fully offline by design).
+
+## Price labels
+
+- **Products tab, Price labels**: search products (or add them all), choose how many labels of each (or one per unit in stock) and a layout: A4 sheet with 3 or 5 columns, or a label roll (50 x 30 mm, 40 x 25 mm).
+- **Save labels as PDF**: builds a PDF (A4 pages filled with labels, or one page per label for a roll) and opens it in your PDF viewer; print from there. Each label has the shop name (the same setting as the receipt), a tagline (the receipt footer unless you type one), category, ref (SKU), product name, Code 128 barcode, price. Arabic interface mirrors the label. The PDF is also kept in your documents folder under sidePos exports.
+- **Receipt printer**: prints one label per cut on the printer configured in Settings > Printing, using the printer's own Code 128 barcode (Arabic names are sent as an image).
+- The barcode encodes the product's barcode, or its SKU when it has none. Limits: 500 labels per product, 2000 per job.
+- Not hardware-tested: the thermal barcode command is standard ESC/POS (GS k 73) but some cheap printers lack it; use the sheet/roll option then.
+
 ## Packaging
 - **Any Linux, no root:** `cargo build --release -p sidepos-app && packaging/install.sh` installs the `sidepos` binary, icon and menu entry into `~/.local`. `packaging/uninstall.sh` removes them and never touches your data. Tested (install, run, uninstall).
 - **Debian/Ubuntu:** `cargo install cargo-deb --locked && cargo deb -p sidepos-app` produces `target/debian/sidepos_<version>_amd64.deb` (about 1.8 MB, system WebKit/GTK declared as dependencies). Contents inspected; installing it on a clean machine is not yet tested.

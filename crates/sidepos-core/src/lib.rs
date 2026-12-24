@@ -4,11 +4,14 @@
 pub mod audit;
 pub mod categories;
 pub mod csvio;
+pub mod customers;
 pub mod db;
 pub mod error;
 pub mod i18n;
+pub mod labels;
 pub mod model;
 pub mod pay;
+pub mod pdf;
 pub mod printing;
 pub mod raster;
 pub mod products;

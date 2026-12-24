@@ -1,6 +1,6 @@
 [package]
 name = "sidepos-app"
-version = "0.18.0"
+version = "0.21.0"
 description = "sidePos: offline point of sale"
 license = "UNLICENSED"
 publish = false

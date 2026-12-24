@@ -18,6 +18,8 @@ fn sample() -> Receipt {
         total: 73000,
         change: 7000,
         tax: vec![TaxRow { rate_bp: 1900, base_ht: 61345, tax: 11655, ttc: 73000 }],
+        credit: 0,
+        customer: None,
     }
 }
 

@@ -159,7 +159,7 @@ fn migrations_are_idempotent_on_reopen() {
     let path = dir.path().join("pos.db");
     let v1 = Database::open(&path).unwrap().schema_version().unwrap();
     let v2 = Database::open(&path).unwrap().schema_version().unwrap();
-    assert_eq!(v1, 10);
+    assert_eq!(v1, 11);
     assert_eq!(v1, v2);
 }
 

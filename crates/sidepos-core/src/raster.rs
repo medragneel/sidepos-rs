@@ -244,3 +244,46 @@ pub fn render(rows: &[Row], rtl: bool, dots: usize) -> Result<Bitmap> {
     }
     Ok(bm)
 }
+
+
+/// Glyphs of `text` shaped for PDF output at `pt` points: (glyph id, x, y-down offset) in points,
+/// plus the advance. Mixed Arabic/Latin text is already in visual order.
+pub fn shape_for_pdf(text: &str, base_rtl: bool, pt: f32) -> Result<(Vec<(u16, f32, f32)>, f32)> {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    const REF: f32 = 1000.0;
+    type Shaped1000 = std::rc::Rc<(Vec<(u16, f32, f32)>, f32)>;
+    thread_local! {
+        // Parsing the font and shaping are the expensive parts. The font is parsed once per thread
+        // and every string is shaped once at a reference size, then scaled (labels repeat a lot).
+        static FACE: Option<rustybuzz::Face<'static>> = rustybuzz::Face::from_slice(FONT, 0);
+        static CACHE: RefCell<HashMap<(String, bool), Shaped1000>> = RefCell::new(HashMap::new());
+    }
+    let key = (text.to_string(), base_rtl);
+    let hit = CACHE.with(|c| c.borrow().get(&key).cloned());
+    let shaped = match hit {
+        Some(h) => h,
+        None => {
+            let h: Shaped1000 = FACE.with(|face| {
+                let face = face.as_ref().ok_or_else(|| Error::Invalid("bundled font failed to load".into()))?;
+                let s = shape_line(face, text, base_rtl, REF);
+                Ok::<_, Error>(std::rc::Rc::new((s.glyphs.into_iter().map(|(g, x, y)| (g.0, x, y)).collect(), s.advance)))
+            })?;
+            CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                if c.len() > 20_000 {
+                    c.clear();
+                }
+                c.insert(key, h.clone());
+            });
+            h
+        }
+    };
+    let k = pt / REF;
+    Ok((shaped.0.iter().map(|(g, x, y)| (*g, x * k, y * k)).collect(), shaped.1 * k))
+}
+
+/// The bundled font file (embedded in generated PDFs).
+pub fn font_bytes() -> &'static [u8] {
+    FONT
+}

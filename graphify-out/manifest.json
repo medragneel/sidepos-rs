@@ -1,0 +1,302 @@
+{
+  ".github/workflows/release.yml": {
+    "mtime": 1797842337.0,
+    "seen": 1797967599.8986685,
+    "ast_hash": "a1ebda0df3695280caa116e50ba795fc",
+    "semantic_hash": "a1ebda0df3695280caa116e50ba795fc"
+  },
+  "Cargo.toml": {
+    "mtime": 1797780691.0,
+    "seen": 1797967599.8986917,
+    "ast_hash": "f4fb6d9df86077b551e72d7c0da8876b",
+    "semantic_hash": "f4fb6d9df86077b551e72d7c0da8876b"
+  },
+  "crates/sidepos-app/Cargo.toml": {
+    "mtime": 1797944574.0,
+    "seen": 1797967599.8987029,
+    "ast_hash": "03942f3cbb6c7c20a1e1648dce903e0f",
+    "semantic_hash": "03942f3cbb6c7c20a1e1648dce903e0f"
+  },
+  "crates/sidepos-app/assets/style.css": {
+    "mtime": 1797944474.0,
+    "seen": 1797967599.8987103,
+    "ast_hash": "d980af1c7f2f9f8cf8a7707d7bf377d0",
+    "semantic_hash": "d980af1c7f2f9f8cf8a7707d7bf377d0"
+  },
+  "crates/sidepos-app/src/main.rs": {
+    "mtime": 1797944542.0,
+    "seen": 1797967599.8987174,
+    "ast_hash": "794cbf5f6f01d29277b2f5d28de78869",
+    "semantic_hash": "794cbf5f6f01d29277b2f5d28de78869"
+  },
+  "crates/sidepos-core/Cargo.toml": {
+    "mtime": 1797880112.0,
+    "seen": 1797967599.8987238,
+    "ast_hash": "42d45b43fcdd4d90f90974d62d306415",
+    "semantic_hash": "42d45b43fcdd4d90f90974d62d306415"
+  },
+  "crates/sidepos-core/migrations/001_init.sql": {
+    "mtime": 1797780738.0,
+    "seen": 1797967599.898731,
+    "ast_hash": "6df96c115161f61e409479bcaa175825",
+    "semantic_hash": "6df96c115161f61e409479bcaa175825"
+  },
+  "crates/sidepos-core/migrations/002_shifts_refunds.sql": {
+    "mtime": 1797785576.0,
+    "seen": 1797967599.8987374,
+    "ast_hash": "60d032bb06c185bd4339b9e9fcb936c5",
+    "semantic_hash": "60d032bb06c185bd4339b9e9fcb936c5"
+  },
+  "crates/sidepos-core/migrations/003_settings.sql": {
+    "mtime": 1797785735.0,
+    "seen": 1797967599.8987434,
+    "ast_hash": "ff20ce2a6f0f0ae6dd784ce5938eb179",
+    "semantic_hash": "ff20ce2a6f0f0ae6dd784ce5938eb179"
+  },
+  "crates/sidepos-core/migrations/004_users.sql": {
+    "mtime": 1797786837.0,
+    "seen": 1797967599.8987489,
+    "ast_hash": "0d8d3f6d4d2f8b1d81c4eb6f200392b8",
+    "semantic_hash": "0d8d3f6d4d2f8b1d81c4eb6f200392b8"
+  },
+  "crates/sidepos-core/migrations/005_recovery.sql": {
+    "mtime": 1797859902.0,
+    "seen": 1797967599.8987546,
+    "ast_hash": "a59f53bf3883e38d8462adcd96f6e26e",
+    "semantic_hash": "a59f53bf3883e38d8462adcd96f6e26e"
+  },
+  "crates/sidepos-core/migrations/006_currency.sql": {
+    "mtime": 1797881534.0,
+    "seen": 1797967599.8987617,
+    "ast_hash": "6508102308fda6b6291cd8e87865e28f",
+    "semantic_hash": "6508102308fda6b6291cd8e87865e28f"
+  },
+  "crates/sidepos-core/migrations/007_partial_refunds.sql": {
+    "mtime": 1797925434.0,
+    "seen": 1797967599.8987682,
+    "ast_hash": "b9a1d9e52e91da102b5c42d3d6782a79",
+    "semantic_hash": "b9a1d9e52e91da102b5c42d3d6782a79"
+  },
+  "crates/sidepos-core/migrations/008_audit_append_only.sql": {
+    "mtime": 1797926243.0,
+    "seen": 1797967599.8987744,
+    "ast_hash": "9d9b99dcd405890db82318094f9e9c5b",
+    "semantic_hash": "9d9b99dcd405890db82318094f9e9c5b"
+  },
+  "crates/sidepos-core/migrations/009_categories.sql": {
+    "mtime": 1797926649.0,
+    "seen": 1797967599.89878,
+    "ast_hash": "56d9d33af8f5ca1edd665510a07afdb1",
+    "semantic_hash": "56d9d33af8f5ca1edd665510a07afdb1"
+  },
+  "crates/sidepos-core/migrations/010_tax.sql": {
+    "mtime": 1797944299.0,
+    "seen": 1797967599.8987863,
+    "ast_hash": "a1cb551e28c7749cd6ffc8f5e20c85f3",
+    "semantic_hash": "a1cb551e28c7749cd6ffc8f5e20c85f3"
+  },
+  "crates/sidepos-core/src/audit.rs": {
+    "mtime": 1797926243.0,
+    "seen": 1797967599.8987923,
+    "ast_hash": "d3f348176ab3e6bb84f2213c54d68f61",
+    "semantic_hash": "d3f348176ab3e6bb84f2213c54d68f61"
+  },
+  "crates/sidepos-core/src/categories.rs": {
+    "mtime": 1797926649.0,
+    "seen": 1797967599.8987987,
+    "ast_hash": "fc17e8d46cd79682d24ad98663101c3f",
+    "semantic_hash": "fc17e8d46cd79682d24ad98663101c3f"
+  },
+  "crates/sidepos-core/src/csvio.rs": {
+    "mtime": 1797944321.0,
+    "seen": 1797967599.8988044,
+    "ast_hash": "1db01df8db18016d3936530adaab995e",
+    "semantic_hash": "1db01df8db18016d3936530adaab995e"
+  },
+  "crates/sidepos-core/src/db.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988101,
+    "ast_hash": "ed146c0dcd96837511f3b3220d5faee6",
+    "semantic_hash": "ed146c0dcd96837511f3b3220d5faee6"
+  },
+  "crates/sidepos-core/src/error.rs": {
+    "mtime": 1797859902.0,
+    "seen": 1797967599.898816,
+    "ast_hash": "5050f0e9d27f53c1b190ec9b0412f105",
+    "semantic_hash": "5050f0e9d27f53c1b190ec9b0412f105"
+  },
+  "crates/sidepos-core/src/lib.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988218,
+    "ast_hash": "1b77e7e7b05c8188b7a46d0f0704150e",
+    "semantic_hash": "1b77e7e7b05c8188b7a46d0f0704150e"
+  },
+  "crates/sidepos-core/src/model.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988287,
+    "ast_hash": "9e3586292eb742fd47b3393bc5eee320",
+    "semantic_hash": "9e3586292eb742fd47b3393bc5eee320"
+  },
+  "crates/sidepos-core/src/pay.rs": {
+    "mtime": 1797881534.0,
+    "seen": 1797967599.8988347,
+    "ast_hash": "9e0f58f795f5f91220113ed3ce5c2992",
+    "semantic_hash": "9e0f58f795f5f91220113ed3ce5c2992"
+  },
+  "crates/sidepos-core/src/products.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988407,
+    "ast_hash": "0b778c1fcfc9905ad777ce3e23712556",
+    "semantic_hash": "0b778c1fcfc9905ad777ce3e23712556"
+  },
+  "crates/sidepos-core/src/receipt.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988464,
+    "ast_hash": "22ed1fec98cab7a2bbb20db5ad8eed98",
+    "semantic_hash": "22ed1fec98cab7a2bbb20db5ad8eed98"
+  },
+  "crates/sidepos-core/src/recovery.rs": {
+    "mtime": 1797859902.0,
+    "seen": 1797967599.8988528,
+    "ast_hash": "03974cd4f27aced12267c3a5622b50ba",
+    "semantic_hash": "03974cd4f27aced12267c3a5622b50ba"
+  },
+  "crates/sidepos-core/src/refunds.rs": {
+    "mtime": 1797925596.0,
+    "seen": 1797967599.898859,
+    "ast_hash": "7ad7ca35d481ce142ac8ff717381b0e2",
+    "semantic_hash": "7ad7ca35d481ce142ac8ff717381b0e2"
+  },
+  "crates/sidepos-core/src/reports.rs": {
+    "mtime": 1797925434.0,
+    "seen": 1797967599.898865,
+    "ast_hash": "2fe9e749fbdb0a2eb9de8d9c796daee6",
+    "semantic_hash": "2fe9e749fbdb0a2eb9de8d9c796daee6"
+  },
+  "crates/sidepos-core/src/restore.rs": {
+    "mtime": 1797787219.0,
+    "seen": 1797967599.8988707,
+    "ast_hash": "8ae4cf2b6d242b31be3efecabcaaa926",
+    "semantic_hash": "8ae4cf2b6d242b31be3efecabcaaa926"
+  },
+  "crates/sidepos-core/src/sales.rs": {
+    "mtime": 1797944331.0,
+    "seen": 1797967599.8988767,
+    "ast_hash": "663bd082f18acbec70c85d30beecad03",
+    "semantic_hash": "663bd082f18acbec70c85d30beecad03"
+  },
+  "crates/sidepos-core/src/shifts.rs": {
+    "mtime": 1797925434.0,
+    "seen": 1797967599.8988824,
+    "ast_hash": "dd301e9fd631546698981ec98eb76a2f",
+    "semantic_hash": "dd301e9fd631546698981ec98eb76a2f"
+  },
+  "crates/sidepos-core/src/tax.rs": {
+    "mtime": 1797944331.0,
+    "seen": 1797967599.898888,
+    "ast_hash": "33acdcca5fcb14a414a5ddb3866adbf9",
+    "semantic_hash": "33acdcca5fcb14a414a5ddb3866adbf9"
+  },
+  "crates/sidepos-core/src/users.rs": {
+    "mtime": 1797926243.0,
+    "seen": 1797967599.8988936,
+    "ast_hash": "8e4cd0e24493efbcbf42ad85a5953528",
+    "semantic_hash": "8e4cd0e24493efbcbf42ad85a5953528"
+  },
+  "crates/sidepos-core/tests/audit.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8988996,
+    "ast_hash": "e2a6431e3a51581650869772ececc4d4",
+    "semantic_hash": "e2a6431e3a51581650869772ececc4d4"
+  },
+  "crates/sidepos-core/tests/categories.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989053,
+    "ast_hash": "b3d937cd380f9b08d8fad9f3b88fc6b1",
+    "semantic_hash": "b3d937cd380f9b08d8fad9f3b88fc6b1"
+  },
+  "crates/sidepos-core/tests/checkout.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989108,
+    "ast_hash": "7a67f42d3e44085e4911bdb9d996bed4",
+    "semantic_hash": "7a67f42d3e44085e4911bdb9d996bed4"
+  },
+  "crates/sidepos-core/tests/csv.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989162,
+    "ast_hash": "47b3d682470412150a6c5a225db2aac2",
+    "semantic_hash": "47b3d682470412150a6c5a225db2aac2"
+  },
+  "crates/sidepos-core/tests/pay.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.898922,
+    "ast_hash": "7ae8f5e275641d171c7e44054e226154",
+    "semantic_hash": "7ae8f5e275641d171c7e44054e226154"
+  },
+  "crates/sidepos-core/tests/products.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989282,
+    "ast_hash": "4dc0f4a6bfa53d989fd3635f716eb8dd",
+    "semantic_hash": "4dc0f4a6bfa53d989fd3635f716eb8dd"
+  },
+  "crates/sidepos-core/tests/receipt.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989336,
+    "ast_hash": "f26feab2f75130c42a57c10af5dbb651",
+    "semantic_hash": "f26feab2f75130c42a57c10af5dbb651"
+  },
+  "crates/sidepos-core/tests/recovery.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989398,
+    "ast_hash": "f5b70b485b35d2ba86d7617360d08b52",
+    "semantic_hash": "f5b70b485b35d2ba86d7617360d08b52"
+  },
+  "crates/sidepos-core/tests/refunds.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989458,
+    "ast_hash": "1f24383ab6bb7d73c40085c3d615c78e",
+    "semantic_hash": "1f24383ab6bb7d73c40085c3d615c78e"
+  },
+  "crates/sidepos-core/tests/reports.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.898954,
+    "ast_hash": "01208b51488289a749ac5b225765f449",
+    "semantic_hash": "01208b51488289a749ac5b225765f449"
+  },
+  "crates/sidepos-core/tests/restore.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.89896,
+    "ast_hash": "18cab79da0c1bd12b9aafe3e8ccb399c",
+    "semantic_hash": "18cab79da0c1bd12b9aafe3e8ccb399c"
+  },
+  "crates/sidepos-core/tests/shifts.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.898966,
+    "ast_hash": "45232f23f91860600ba54dc2cd5e89b7",
+    "semantic_hash": "45232f23f91860600ba54dc2cd5e89b7"
+  },
+  "crates/sidepos-core/tests/tax.rs": {
+    "mtime": 1797944439.0,
+    "seen": 1797967599.8989716,
+    "ast_hash": "cecfac9d747cfea984412873f86a3d01",
+    "semantic_hash": "cecfac9d747cfea984412873f86a3d01"
+  },
+  "crates/sidepos-core/tests/users.rs": {
+    "mtime": 1797944300.0,
+    "seen": 1797967599.8989773,
+    "ast_hash": "1a5157e1ac18356df4f82dde25585e4b",
+    "semantic_hash": "1a5157e1ac18356df4f82dde25585e4b"
+  },
+  "packaging/install.sh": {
+    "mtime": 1797841212.0,
+    "seen": 1797967599.898983,
+    "ast_hash": "892d536a539a873ca3b4768ab085daa0",
+    "semantic_hash": "892d536a539a873ca3b4768ab085daa0"
+  },
+  "packaging/uninstall.sh": {
+    "mtime": 1797841212.0,
+    "seen": 1797967599.8989885,
+    "ast_hash": "9c9052539c18e35db4638b8f237842fc",
+    "semantic_hash": "9c9052539c18e35db4638b8f237842fc"
+  }
+}

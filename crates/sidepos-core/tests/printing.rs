@@ -115,7 +115,7 @@ mod settings {
         let rc = sidepos_core::receipt::Receipt {
             shop_name: "Shop".into(), footer: "Bye".into(), currency: "DZD".into(), receipt_no: "R1".into(),
             created_at: "2026-12-22T10:00:00".into(), status: "completed".into(), lines: vec![],
-            payments: vec![], total: 0, change: 0, tax: vec![],
+            payments: vec![], total: 0, change: 0, tax: vec![], credit: 0, customer: None,
         };
         assert!(s.print(&rc).is_err());
         let dir = tempfile::tempdir().unwrap();

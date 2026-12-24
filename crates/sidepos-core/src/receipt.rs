@@ -27,6 +27,9 @@ pub struct Receipt {
     pub change: i64,
     /// TVA per rate (empty when nothing on the sale carried tax).
     pub tax: Vec<crate::tax::TaxRow>,
+    /// Part of the total put on the customer's account, and who the customer is.
+    pub credit: i64,
+    pub customer: Option<String>,
 }
 
 fn money(m: i64) -> String {
@@ -52,12 +55,14 @@ impl Database {
     }
 
     pub fn get_receipt(&self, sale_id: i64) -> Result<Receipt> {
-        let (receipt_no, created_at, status, total, change): (String, String, String, i64, i64) = self
+        let (receipt_no, created_at, status, total, change, credit, customer): (String, String, String, i64, i64, i64, Option<String>) = self
             .conn
             .query_row(
-                "SELECT receipt_no, created_at, status, total, change_given FROM sales WHERE id = ?1",
+                "SELECT receipt_no, created_at, status, total, change_given, credit,
+                        (SELECT name FROM customers WHERE id = sales.customer_id)
+                 FROM sales WHERE id = ?1",
                 [sale_id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
             )
             .map_err(|_| Error::NotFound(format!("sale {sale_id}")))?;
         let lines = {
@@ -84,12 +89,14 @@ impl Database {
             shop_name: self.get_setting("shop_name")?,
             footer: self.get_setting("receipt_footer")?,
             currency: self.get_setting("currency")?,
-            receipt_no, created_at, status, lines, payments, total, change, tax,
+            receipt_no, created_at, status, lines, payments, total, change, tax, credit, customer,
         })
     }
 }
 
 /// Maps a char to a CP858 byte (the code page selected in `to_escpos`). Unknown chars become '?'.
+pub fn cp858_pub(c: char) -> u8 { cp858(c) }
+
 fn cp858(c: char) -> u8 {
     match c {
         ' '..='~' => c as u8,
@@ -144,6 +151,12 @@ impl Lang {
     }
     fn change(self) -> &'static str {
         match self { Lang::En => "CHANGE", Lang::Fr => "RENDU", Lang::Ar => "الباقي" }
+    }
+    fn on_credit(self) -> &'static str {
+        match self { Lang::En => "ON CREDIT", Lang::Fr => "À CRÉDIT", Lang::Ar => "على الحساب" }
+    }
+    fn customer(self) -> &'static str {
+        match self { Lang::En => "Customer", Lang::Fr => "Client", Lang::Ar => "الزبون" }
     }
     fn discount(self) -> &'static str {
         match self { Lang::En => "discount", Lang::Fr => "remise", Lang::Ar => "تخفيض" }
@@ -230,6 +243,12 @@ impl Receipt {
         o.push(Row::Pair(lang.total().into(), cur(self.total)));
         for (m, a) in &self.payments {
             o.push(Row::Pair(lang.method(m), money(*a)));
+        }
+        if self.credit > 0 {
+            o.push(Row::Pair(lang.on_credit().into(), cur(self.credit)));
+            if let Some(c) = &self.customer {
+                o.push(Row::Pair(lang.customer().into(), c.clone()));
+            }
         }
         if self.change > 0 {
             o.push(Row::Pair(lang.change().into(), cur(self.change)));
