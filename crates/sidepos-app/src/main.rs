@@ -149,6 +149,9 @@ fn App() -> Element {
     // Sale id whose receipt preview is open.
     let receipt_id = use_signal(|| Option::<i64>::None);
     use_context_provider(|| receipt_id);
+    // Shift id whose end-of-day report (Z, or X while open) is showing.
+    let zreport_id = use_signal(|| Option::<i64>::None);
+    use_context_provider(|| ZReportId(zreport_id));
     let pending_code = use_signal(|| Option::<String>::None);
     use_context_provider(|| RecoveryCode(pending_code));
     // Logged-in user (None = login screen).
@@ -231,6 +234,7 @@ fn App() -> Element {
                 div { class: "banner", {tr("No recovery code yet: if the owner PIN is forgotten there is no way back in. Create one in Settings > Security > Owner recovery code.")} }
             }
             if receipt_id().is_some() { ReceiptModal {} }
+            if zreport_id().is_some() { ZReportModal {} }
             main { class: "main",
                 match tab() {
                     Tab::Pos => match shift() {
@@ -250,6 +254,10 @@ fn App() -> Element {
         }
     }
 }
+
+/// Distinct type so context lookup does not confuse it with the receipt id signal.
+#[derive(Clone, Copy)]
+struct ZReportId(Signal<Option<i64>>);
 
 #[derive(Clone, PartialEq)]
 struct CartItem { product: Product, qty: i64, discount: String }
@@ -884,6 +892,9 @@ fn ShiftBar(opening: Money) -> Element {
     let mut notice = consume_context::<Signal<Option<String>>>();
     let mut counted = use_signal(String::new);
     let mut err = use_signal(|| Option::<String>::None);
+    let mut zid = consume_context::<ZReportId>().0;
+    let db2 = db.clone();
+    let db3 = db.clone();
     let close = move |_| {
         let Some(c) = parse_money(&counted()) else { err.set(Some(tr("Enter the counted cash"))); return; };
         let res = db.lock().unwrap().close_shift(c);
@@ -906,6 +917,7 @@ fn ShiftBar(opening: Money) -> Element {
                 }
                 notice.set(Some(text));
                 err.set(None);
+                zid.set(Some(s.shift_id)); // show the end-of-day report, ready to print
                 refresh += 1;
             }
             Err(e) => err.set(Some(e.to_string())),
@@ -921,6 +933,18 @@ fn ShiftBar(opening: Money) -> Element {
                 input { placeholder: tr("Counted cash to close"), value: "{counted}", oninput: move |e| counted.set(e.value()) }
                 button { onclick: close, {tr("Close shift")} }
             }
+            if can_close {
+                button { onclick: move |_| {
+                    match db2.lock().unwrap().current_shift() {
+                        Ok(Some(sh)) => zid.set(Some(sh.id)),
+                        _ => {}
+                    }
+                }, {tr("Shift report")} }
+            }
+            button { onclick: move |_| {
+                let r = db3.lock().unwrap().print_settings().and_then(|c| c.open_drawer());
+                match r { Ok(_) => err.set(None), Err(e) => err.set(Some(tr(&e.to_string()))) }
+            }, {tr("Open drawer")} }
             if let Some(e) = err() { span { class: "err-inline", "{e}" } }
         }
     }
@@ -944,6 +968,7 @@ fn HistoryScreen() -> Element {
         })
     };
     rsx! {
+        ShiftReports {}
         section { class: "panel",
             h2 { {tr("Sales history")} }
             if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
@@ -1080,6 +1105,7 @@ fn ReceiptModal() -> Element {
     let cfg = db.lock().unwrap().print_settings().unwrap_or(sidepos_core::printing::PrintSettings {
         target: None, paper_mm: 58, lang: sidepos_core::receipt::Lang::En,
     });
+    let drawer_on = db.lock().unwrap().drawer_kick_enabled().unwrap_or(false);
     let lang = cfg.lang;
     let rows = receipt.layout(lang);
     let text = receipt.to_text_lang(paper_cols(cfg.paper_mm), lang);
@@ -1089,7 +1115,11 @@ fn ReceiptModal() -> Element {
         let cfg = cfg.clone();
         move |_| {
             let (target, label) = effective_target(&cfg);
-            let res = cfg.render(&receipt).and_then(|bytes| sidepos_core::printing::send(&target, &bytes));
+            let kick = drawer_on && receipt.payments.iter().any(|(m, a)| m == "cash" && *a > 0);
+            let res = cfg.render(&receipt).and_then(|mut bytes| {
+                if kick { let mut k = sidepos_core::printing::DRAWER_KICK.to_vec(); k.extend(bytes); bytes = k; }
+                sidepos_core::printing::send(&target, &bytes)
+            });
             match res {
                 Ok(_) => status.set(Some((true, tf("Sent to {0}: {1}", &[tr(&label), target.to_setting()])))),
                 Err(e) => status.set(Some((false, tf("Print failed: {0}", &[tr(&e.to_string())])))),
@@ -1135,6 +1165,7 @@ fn PrintSettingsPanel() -> Element {
     let mut lang = use_signal({ let c = cur.clone(); move || c.as_ref().map(|c| c.lang.code()).unwrap_or("en").to_string() });
     let mut found = use_signal(|| Option::<Result<Vec<String>, String>>::None);
     let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let mut drawer = use_signal({ let db = db.clone(); move || db.lock().unwrap().drawer_kick_enabled().unwrap_or(false) });
 
     let form = move || -> Result<PrintSettings, String> {
         Ok(PrintSettings {
@@ -1148,7 +1179,9 @@ fn PrintSettingsPanel() -> Element {
         let db = db.clone();
         move |_| {
             let res = form().and_then(|f| {
-                db.lock().unwrap().set_print_settings(target().trim(), f.paper_mm, f.lang).map_err(|e| tr(&e.to_string()))
+                let mut d = db.lock().unwrap();
+                d.set_print_settings(target().trim(), f.paper_mm, f.lang).map_err(|e| tr(&e.to_string()))?;
+                d.set_drawer_kick(drawer()).map_err(|e| tr(&e.to_string()))
             });
             match res {
                 Ok(_) => msg.set(Some((true, "Printing settings saved".into()))),
@@ -1199,6 +1232,10 @@ fn PrintSettingsPanel() -> Element {
                 option { value: "en", "English" }
                 option { value: "fr", "Français" }
                 option { value: "ar", {format!("العربية ({})", tr("printed as an image"))} }
+            }
+            label { class: "check",
+                input { r#type: "checkbox", checked: drawer(), onchange: move |e| drawer.set(e.checked()) }
+                {tr("Open the cash drawer when a receipt with a cash payment is printed")}
             }
             p { class: "muted", {tr("Arabic receipts are drawn as a picture, because thermal printers cannot join Arabic letters themselves. They print a little slower than text.")} }
             div { class: "row",
@@ -3246,6 +3283,102 @@ fn StockCountPanel() -> Element {
                                 td { "{c.counted}/{c.lines}" }
                                 td { class: "actions", button { onclick: { let id = c.id; move |_| { confirm.set(false); msg.set(None); open.set(Some(id)); } }, if c.status == "draft" { {tr("Open")} } else { {tr("View")} } } }
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// ───────────────────────── End-of-day report (Z) ─────────────────────────
+
+#[component]
+fn ZReportModal() -> Element {
+    use sidepos_core::receipt::{paper_cols, Row};
+    let db = consume_context::<Db>();
+    let mut zid = consume_context::<ZReportId>().0;
+    let mut status = use_signal(|| Option::<(bool, String)>::None);
+    let Some(id) = zid() else { return rsx! {} };
+    let report = db.lock().unwrap().z_report(id);
+    let report = match report {
+        Ok(r) => r,
+        Err(e) => return rsx! { div { class: "overlay", div { class: "modal",
+            div { class: "msg err", {tr(&e.to_string())} }
+            button { onclick: move |_| zid.set(None), {tr("Close")} }
+        } } },
+    };
+    let cfg = db.lock().unwrap().print_settings().unwrap_or(sidepos_core::printing::PrintSettings {
+        target: None, paper_mm: 58, lang: sidepos_core::receipt::Lang::En,
+    });
+    let lang = cfg.lang;
+    let rows = report.layout(lang);
+    let text = report.to_text(paper_cols(cfg.paper_mm), lang);
+    let print = {
+        let report = report.clone();
+        let cfg = cfg.clone();
+        move |_| {
+            let (target, label) = effective_target(&cfg);
+            let res = report.to_print_bytes(cfg.paper_mm, cfg.lang).and_then(|b| sidepos_core::printing::send(&target, &b));
+            match res {
+                Ok(_) => status.set(Some((true, tf("Sent to {0}: {1}", &[tr(&label), target.to_setting()])))),
+                Err(e) => status.set(Some((false, tf("Print failed: {0}", &[tr(&e.to_string())])))),
+            }
+        }
+    };
+    rsx! {
+        div { class: "overlay",
+            div { class: "modal",
+                if lang.is_rtl() {
+                    div { class: "receipt receipt-ar", dir: "rtl",
+                        for (i, r) in rows.iter().enumerate() {
+                            match r {
+                                Row::Rule => rsx! { div { key: "{i}", class: "rrule" } },
+                                Row::Center(t) => rsx! { div { key: "{i}", class: "rcenter", "{t}" } },
+                                Row::Text(t) => rsx! { div { key: "{i}", class: "rtext", "{t}" } },
+                                Row::Pair(l, v) => rsx! { div { key: "{i}", class: "rpair", span { "{l}" } span { class: "rval", "{v}" } } },
+                            }
+                        }
+                    }
+                } else {
+                    pre { class: "receipt", "{text}" }
+                }
+                div { class: "row",
+                    button { class: "primary", onclick: print, {tr("Print report")} }
+                    button { onclick: move |_| zid.set(None), {tr("Close")} }
+                }
+                if let Some((ok, t)) = status() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+            }
+        }
+    }
+}
+
+/// Past shifts, each with its end-of-day report ready to view and reprint.
+#[component]
+fn ShiftReports() -> Element {
+    let db = consume_context::<Db>();
+    let refresh = consume_context::<Signal<u32>>();
+    let mut zid = consume_context::<ZReportId>().0;
+    let can = consume_context::<Signal<Option<User>>>()().map(|u| u.role.can(Permission::CloseShift)).unwrap_or(false);
+    let list = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); if can { db.lock().unwrap().list_shifts(30).unwrap_or_default() } else { Vec::new() } })
+    };
+    if !can || list().is_empty() { return rsx! {}; }
+    rsx! {
+        section { class: "panel",
+            h2 { {tr("End-of-day reports")} }
+            table {
+                thead { tr { th { {tr("Shift")} } th { {tr("Opened (local)")} } th { {tr("Closed (local)")} } th { {tr("Expected cash")} } th { {tr("Counted cash")} } th { "" } } }
+                tbody {
+                    for s in list() {
+                        tr { key: "{s.id}",
+                            td { "#{s.id}" } td { "{s.opened_at}" }
+                            td { if let Some(c) = &s.closed_at { "{c}" } else { {tr("Still open")} } }
+                            td { if let Some(e) = s.expected_cash { "{fmt_money(e)}" } }
+                            td { if let Some(c) = s.counted_cash { "{fmt_money(c)}" } }
+                            td { class: "actions", button { onclick: { let id = s.id; move |_| zid.set(Some(id)) }, {tr("View report")} } }
                         }
                     }
                 }

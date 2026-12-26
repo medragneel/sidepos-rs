@@ -54,3 +54,9 @@ On a clean Windows 10/11 machine (a VM is fine), offline:
 - [ ] In Explorer, `sidepos.exe` (portable zip and installed) shows the SP logo, not the default icon.
 - [ ] Installer language dialog lists English, Français, العربية; choosing Arabic gives a right-to-left wizard with Arabic buttons and texts.
 - [ ] If the Arabic wizard looks wrong or Inno refuses `Arabic.isl`, tell me the exact error line.
+
+### Z report and cash drawer (v0.25)
+- [ ] Close a shift: the report appears; Print gives a readable ticket (French and Arabic too) and the numbers match the shift-close message.
+- [ ] History > End-of-day reports: an old shift reprints with the same numbers.
+- [ ] Settings > Printing > drawer option ticked: printing a cash receipt opens the drawer; a card-only receipt does not; "Open drawer" opens it without a sale.
+- [ ] If the drawer does not open, say which printer and drawer model: the pulse pin or timing may need changing.

@@ -132,6 +132,15 @@ The **Purchasing** tab (Owner and Manager) holds suppliers, purchase orders and 
 
 Not included yet: partial deliveries, weighted-average cost, returns to suppliers.
 
+## End-of-day report (rapport Z) and cash drawer
+
+- **Z report:** closing a shift now opens the report straight away, ready to print on the receipt printer (58 or 80 mm, in the receipt language: English, French or Arabic). It shows sales (cash, card, on credit), refunds, TVA by rate, debt payments received, supplier payments, and the cash drawer reconciliation: opening cash, expected cash, counted cash and the difference.
+- **X report:** while a shift is open, **Shift report** in the shift bar shows the same report so far. It changes nothing.
+- **Reprint:** History > **End-of-day reports** lists past shifts; **View report** rebuilds any of them from the database. Owner and Manager only.
+- The expected cash on the report always equals what the shift-close message said.
+- **Cash drawer:** Settings > Printing > "Open the cash drawer when a receipt with a cash payment is printed" sends the standard ESC/POS pulse (`ESC p 0 25 250`) before the receipt. **Open drawer** in the shift bar opens it without a sale. It needs a drawer plugged into the printer's drawer port and has not been tested on real hardware; some drawers need a different pin or pulse time.
+- Times on the report are local time; receipts and History still show UTC.
+
 ## Stock count (inventaire)
 
 Products tab > **Stock count** (Owner and Manager).

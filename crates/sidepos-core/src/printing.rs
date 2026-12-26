@@ -224,6 +224,9 @@ mod win {
     }
 }
 
+/// ESC p 0 25 250: pulse pin 2 of the printer's drawer port (the usual RJ11 cash drawer).
+pub const DRAWER_KICK: [u8; 5] = [0x1B, 0x70, 0x00, 0x19, 0xFA];
+
 /// Printing preferences stored in the settings table.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PrintSettings {
@@ -244,6 +247,15 @@ impl crate::Database {
                 other => crate::receipt::Lang::parse(other),
             },
         })
+    }
+
+    /// Whether a printed receipt with a cash payment also opens the cash drawer.
+    pub fn drawer_kick_enabled(&self) -> Result<bool> {
+        Ok(self.get_setting("drawer_kick")? == "1")
+    }
+
+    pub fn set_drawer_kick(&mut self, on: bool) -> Result<()> {
+        self.set_setting("drawer_kick", if on { "1" } else { "0" })
     }
 
     pub fn set_print_settings(&mut self, target: &str, paper_mm: u32, lang: crate::receipt::Lang) -> Result<()> {
@@ -268,6 +280,12 @@ impl PrintSettings {
     pub fn print(&self, r: &crate::receipt::Receipt) -> Result<()> {
         let target = self.target.as_ref().ok_or_else(|| Error::Invalid("no printer configured".into()))?;
         send(target, &self.render(r)?)
+    }
+
+    /// Sends only the drawer pulse to the configured printer.
+    pub fn open_drawer(&self) -> Result<()> {
+        let target = self.target.as_ref().ok_or_else(|| Error::Invalid("no printer configured".into()))?;
+        send(target, &DRAWER_KICK)
     }
 
     /// A short test page; in Arabic mode it includes an Arabic line so the raster path is checked too.

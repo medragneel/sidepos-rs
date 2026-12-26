@@ -32,7 +32,7 @@ pub struct Receipt {
     pub customer: Option<String>,
 }
 
-fn money(m: i64) -> String {
+pub(crate) fn money(m: i64) -> String {
     format!("{}{}.{:02}", if m < 0 { "-" } else { "" }, m.abs() / 100, m.abs() % 100)
 }
 
@@ -269,20 +269,7 @@ impl Receipt {
     /// Plain-text receipt in `lang`. Arabic text is returned in logical order and is only
     /// meant for display by something that shapes it (a browser); printers use `to_print_bytes`.
     pub fn to_text_lang(&self, width: usize, lang: Lang) -> String {
-        let mut o = String::new();
-        for r in self.layout(lang) {
-            match r {
-                Row::Rule => o += &"-".repeat(width),
-                Row::Center(s) => {
-                    let n = s.chars().count();
-                    o += &format!("{}{}", " ".repeat(width.saturating_sub(n) / 2), s);
-                }
-                Row::Text(s) => o += &s.chars().take(width).collect::<String>(),
-                Row::Pair(l, v) => o += &row(&l, &v, width),
-            }
-            o += "\n";
-        }
-        o
+        rows_to_text(&self.layout(lang), width)
     }
 
     /// ESC/POS byte stream: init, CP858, body, feed, partial cut (Latin languages).
@@ -291,15 +278,7 @@ impl Receipt {
     }
 
     pub fn to_escpos_lang(&self, width: usize, lang: Lang) -> Vec<u8> {
-        let text = self.to_text_lang(width, lang);
-        let mut b: Vec<u8> = vec![0x1B, 0x40, 0x1B, 0x74, 19]; // ESC @ ; ESC t 19 (CP858)
-        for line in text.lines() {
-            b.extend(line.chars().map(cp858));
-            b.push(b'\n');
-        }
-        b.extend([0x1B, 0x64, 4]); // feed 4 lines
-        b.extend([0x1D, 0x56, 0x42, 0]); // GS V B 0: feed + partial cut
-        b
+        rows_to_escpos(&self.layout(lang), width)
     }
 
     /// Bitmap of the receipt (shaped, bidi-aware), `dots` wide.
@@ -309,15 +288,51 @@ impl Receipt {
 
     /// Bytes ready to send to the printer: Arabic as a raster image, other languages as text.
     pub fn to_print_bytes(&self, paper_mm: u32, lang: Lang) -> Result<Vec<u8>> {
-        if lang == Lang::Ar {
-            let mut b = vec![0x1B, 0x40];
-            b.extend(self.to_bitmap(paper_dots(paper_mm), lang)?.to_escpos());
-            b.extend([0x1B, 0x64, 4]);
-            b.extend([0x1D, 0x56, 0x42, 0]);
-            Ok(b)
-        } else {
-            Ok(self.to_escpos_lang(paper_cols(paper_mm), lang))
+        rows_to_print_bytes(&self.layout(lang), paper_mm, lang)
+    }
+}
+
+/// Plain text for a list of rows, `width` columns. Arabic stays in logical order (for display only).
+pub fn rows_to_text(rows: &[Row], width: usize) -> String {
+    let mut o = String::new();
+    for r in rows {
+        match r {
+            Row::Rule => o += &"-".repeat(width),
+            Row::Center(s) => {
+                let n = s.chars().count();
+                o += &format!("{}{}", " ".repeat(width.saturating_sub(n) / 2), s);
+            }
+            Row::Text(s) => o += &s.chars().take(width).collect::<String>(),
+            Row::Pair(l, v) => o += &row(l, v, width),
         }
+        o += "\n";
+    }
+    o
+}
+
+/// ESC/POS byte stream: init, CP858, body, feed, partial cut (Latin languages).
+pub fn rows_to_escpos(rows: &[Row], width: usize) -> Vec<u8> {
+    let text = rows_to_text(rows, width);
+    let mut b: Vec<u8> = vec![0x1B, 0x40, 0x1B, 0x74, 19]; // ESC @ ; ESC t 19 (CP858)
+    for line in text.lines() {
+        b.extend(line.chars().map(cp858));
+        b.push(b'\n');
+    }
+    b.extend([0x1B, 0x64, 4]); // feed 4 lines
+    b.extend([0x1D, 0x56, 0x42, 0]); // GS V B 0: feed + partial cut
+    b
+}
+
+/// Bytes ready for the printer: Arabic as a raster image, other languages as text.
+pub fn rows_to_print_bytes(rows: &[Row], paper_mm: u32, lang: Lang) -> Result<Vec<u8>> {
+    if lang == Lang::Ar {
+        let mut b = vec![0x1B, 0x40];
+        b.extend(crate::raster::render(rows, true, paper_dots(paper_mm))?.to_escpos());
+        b.extend([0x1B, 0x64, 4]);
+        b.extend([0x1D, 0x56, 0x42, 0]);
+        Ok(b)
+    } else {
+        Ok(rows_to_escpos(rows, paper_cols(paper_mm)))
     }
 }
 

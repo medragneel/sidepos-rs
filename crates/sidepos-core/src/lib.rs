@@ -17,6 +17,7 @@ pub mod raster;
 pub mod products;
 pub mod purchasing;
 pub mod stocktake;
+pub mod zreport;
 pub mod receipt;
 pub mod refunds;
 pub mod recovery;
