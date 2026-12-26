@@ -15,6 +15,7 @@ pub mod pdf;
 pub mod printing;
 pub mod raster;
 pub mod products;
+pub mod purchasing;
 pub mod receipt;
 pub mod refunds;
 pub mod recovery;

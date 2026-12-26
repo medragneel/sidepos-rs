@@ -16,6 +16,8 @@ pub struct ShiftSummary {
     pub cash_refunds: i64,
     /// Cash received from customers paying off their debt during the shift.
     pub debt_cash: i64,
+    /// Cash paid to suppliers from the drawer during this shift.
+    pub supplier_cash: i64,
     pub expected_cash: i64,
     pub counted_cash: i64,
     /// counted - expected: negative = cash short, positive = cash over.
@@ -95,8 +97,14 @@ impl Database {
             [id],
             |r| r.get(0),
         )?;
+        let supplier_cash: i64 = tx.query_row(
+            "SELECT COALESCE(SUM(-amount),0) FROM supplier_ledger
+             WHERE shift_id = ?1 AND kind = 'payment' AND method = 'cash'",
+            [id],
+            |r| r.get(0),
+        )?;
         let cash_sales = cash_in - change;
-        let expected = opening + cash_sales - cash_refunds + debt_cash;
+        let expected = opening + cash_sales - cash_refunds + debt_cash - supplier_cash;
         tx.execute(
             "UPDATE shifts SET status='closed', closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
              expected_cash=?1, counted_cash=?2 WHERE id=?3",
@@ -113,6 +121,7 @@ impl Database {
             cash_sales,
             cash_refunds,
             debt_cash,
+            supplier_cash,
             expected_cash: expected,
             counted_cash,
             difference: counted_cash - expected,

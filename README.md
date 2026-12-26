@@ -118,6 +118,20 @@ Data file: per-user app data dir (`sidePos/sidepos.db`).
 - Receipts show the customer and the amount on account. Reports' revenue includes credit sales while the cash/card columns exclude them.
 - Limitations: no interest, no instalment plans, no SMS reminders (fully offline by design).
 
+## Suppliers and purchases
+
+The **Purchasing** tab (Owner and Manager) holds suppliers, purchase orders and what the shop owes.
+
+- A purchase starts as a **draft** (supplier, products, quantity, unit cost). A draft changes nothing: no stock, no debt. **Add low-stock items** fills it from products at or below their low-stock level.
+- **Receive stock** books the whole delivery in one transaction: stock goes up, a `purchase` stock movement is written, the product's cost becomes this unit cost (last cost, not an average; past sales keep the cost they were sold at), and the total is added to what you owe the supplier. You can enter an amount **paid now** (cash or bank).
+- A received or cancelled purchase is frozen by database triggers. Mistakes are fixed with a payment or an owner adjustment, never by editing history.
+- The supplier account is an append-only ledger. **Pay supplier** cannot exceed what is owed. Only the Owner can adjust a balance, with a reason.
+- Cash paid to suppliers while a shift is open comes out of that shift's expected cash; bank payments do not. The shift-close message says how much.
+- Reports has **What I owe suppliers** with a CSV export.
+- Suppliers are hidden, never deleted. Cashiers have no access to purchasing.
+
+Not included yet: partial deliveries, weighted-average cost, returns to suppliers.
+
 ## Price labels
 
 - **Products tab, Price labels**: search products (or add them all), choose how many labels of each (or one per unit in stock) and a layout: A4 sheet with 3 or 5 columns, or a label roll (50 x 30 mm, 40 x 25 mm).
@@ -125,6 +139,10 @@ Data file: per-user app data dir (`sidePos/sidepos.db`).
 - **Receipt printer**: prints one label per cut on the printer configured in Settings > Printing, using the printer's own Code 128 barcode (Arabic names are sent as an image).
 - The barcode encodes the product's barcode, or its SKU when it has none. Limits: 500 labels per product, 2000 per job.
 - Not hardware-tested: the thermal barcode command is standard ESC/POS (GS k 73) but some cheap printers lack it; use the sheet/roll option then.
+
+## Windows installer
+
+`installer/sidepos.iss` builds `sidepos-setup-<version>.exe` in CI (artifact *sidepos-windows-installer*): per-user install, Start-menu and optional desktop shortcut, uninstaller that keeps your data unless you say otherwise, in-place upgrades, and a WebView2 check. Before any database upgrade the app saves a copy in `pre-upgrade-backups` (newest 5 kept). See [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
 ## Packaging
 - **Any Linux, no root:** `cargo build --release -p sidepos-app && packaging/install.sh` installs the `sidepos` binary, icon and menu entry into `~/.local`. `packaging/uninstall.sh` removes them and never touches your data. Tested (install, run, uninstall).

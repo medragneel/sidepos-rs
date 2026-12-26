@@ -141,3 +141,5 @@ td, th { vertical-align:middle; }
 .narrow > .msg { margin:12px 0 0; }
 .narrow h2 { margin:0 0 14px; }
 .authwrap .row { gap:12px; }
+.narrow-input { width:90px; }
+.stack > section { margin-bottom:14px; }

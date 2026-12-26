@@ -30,15 +30,48 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    env:
+      # Optional code signing: add these two repository secrets to sign sidepos.exe and the installer.
+      # Without them the build still works, Windows just shows an "unknown publisher" warning.
+      CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p sidepos-core
       - run: cargo build --release -p sidepos-app
+      - name: Find signtool and decode certificate (only if secrets exist)
+        if: ${{ env.CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$PWD\cert.pfx", [Convert]::FromBase64String($env:CERT_PFX_BASE64))
+          $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          "SIGNTOOL=$($st.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Sign sidepos.exe (only if secrets exist)
+        if: ${{ env.CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: '& $env:SIGNTOOL sign /f cert.pfx /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 target\release\sidepos.exe'
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = [regex]::Match((Get-Content crates/sidepos-app/Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$v" installer\sidepos.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem dist
+      - name: Sign installer (only if secrets exist)
+        if: ${{ env.CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: '& $env:SIGNTOOL sign /f cert.pfx /p $env:CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 (Get-ChildItem dist\sidepos-setup-*.exe).FullName'
       - name: Zip portable build
         shell: pwsh
         run: Compress-Archive -Path target/release/sidepos.exe -DestinationPath sidepos-windows-portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidepos-windows-installer
+          path: dist/sidepos-setup-*.exe
       - uses: actions/upload-artifact@v4
         with:
           name: sidepos-windows-portable
@@ -47,7 +80,7 @@ jobs:
   macos:
     strategy:
       matrix:
-        os: [macos-latest, macos-13]   # Apple Silicon and Intel
+        os: [macos-latest, macos-15-intel]   # Apple Silicon and Intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

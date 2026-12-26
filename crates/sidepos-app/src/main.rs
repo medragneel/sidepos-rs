@@ -78,7 +78,19 @@ fn main() {
         // SAFETY: first statement of main, single-threaded at this point.
         unsafe { std::env::set_var("GTK_THEME", "Adwaita:dark") };
     }
-    let db = Database::open(db_path()).expect("failed to open local database");
+    let db = match Database::open(db_path()) {
+        Ok(db) => db,
+        Err(e) => {
+            // No console on Windows: show the problem in a window instead of vanishing.
+            let msg = format!("{}\n\n{}", tr_en_fr(&e.to_string()), db_path().display());
+            let window = dioxus::desktop::WindowBuilder::new()
+                .with_title("sidePos")
+                .with_inner_size(dioxus::desktop::LogicalSize::new(640.0, 360.0));
+            let cfg = dioxus::desktop::Config::new().with_window(window).with_menu(None);
+            LaunchBuilder::desktop().with_cfg(cfg).with_context(StartupError(msg)).launch(StartupErrorScreen);
+            return;
+        }
+    };
     if let Ok(c) = db.get_setting("currency") { *CURRENCY.write().unwrap() = c; }
     INITIAL_LANG.store(lang_to_u8(db.ui_lang()), Ordering::Relaxed);
     let db: Db = Arc::new(Mutex::new(db));
@@ -90,8 +102,30 @@ fn main() {
     LaunchBuilder::desktop().with_cfg(cfg).with_context(db).launch(App);
 }
 
+#[derive(Clone)]
+struct StartupError(String);
+
+/// Before the database opens there is no language setting, so show English and French together.
+fn tr_en_fr(msg: &str) -> String {
+    let fr = sidepos_core::i18n::tr(sidepos_core::receipt::Lang::Fr, msg);
+    if fr == msg { msg.to_string() } else { format!("{msg}\n{fr}") }
+}
+
+#[component]
+fn StartupErrorScreen() -> Element {
+    let StartupError(msg) = consume_context::<StartupError>();
+    rsx! {
+        style { {include_str!("../assets/style.css")} }
+        div { class: "app", style: "padding:24px",
+            h2 { "sidePos cannot start / sidePos ne peut pas démarrer" }
+            pre { style: "white-space:pre-wrap", "{msg}" }
+            p { class: "muted", "Your data was not changed. / Vos données n'ont pas été modifiées." }
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
-enum Tab { Pos, Products, History, Customers, Reports, Settings, Users, Audit }
+enum Tab { Pos, Products, History, Customers, Purchasing, Reports, Settings, Users, Audit }
 
 #[component]
 fn App() -> Element {
@@ -162,6 +196,9 @@ fn App() -> Element {
                 if can(Permission::Sell) {
                     button { class: if tab() == Tab::Customers { "active" } else { "" }, onclick: move |_| tab.set(Tab::Customers), {tr("Customers")} }
                 }
+                if can(Permission::ManagePurchasing) {
+                    button { class: if tab() == Tab::Purchasing { "active" } else { "" }, onclick: move |_| tab.set(Tab::Purchasing), {tr("Purchasing")} }
+                }
                 if can(Permission::ViewReports) {
                     button { class: if tab() == Tab::Reports { "active" } else { "" }, onclick: move |_| tab.set(Tab::Reports), {tr("Reports")} }
                 }
@@ -193,7 +230,8 @@ fn App() -> Element {
                     Tab::Products => rsx! { ProductsScreen {} LabelsPanel {} CategoriesPanel {} ProductCsv {} },
                     Tab::History => rsx! { HistoryScreen {} },
                     Tab::Customers => rsx! { CustomersScreen {} },
-                    Tab::Reports => rsx! { ReportsScreen {} DebtReport {} CategoryReport {} TaxReport {} SalesCsv {} },
+                    Tab::Purchasing => rsx! { PurchasingScreen {} },
+                    Tab::Reports => rsx! { ReportsScreen {} DebtReport {} PayablesReport {} CategoryReport {} TaxReport {} SalesCsv {} },
                     Tab::Settings => rsx! { SettingsScreen {} },
                     Tab::Users => rsx! { UsersScreen {} },
                     Tab::Audit => rsx! { AuditScreen {} AuditCsv {} },
@@ -851,6 +889,10 @@ fn ShiftBar(opening: Money) -> Element {
                 if s.debt_cash > 0 {
                     text.push(' ');
                     text.push_str(&tf("Includes {0} received from customers paying their debt.", &[fmt_money(s.debt_cash)]));
+                }
+                if s.supplier_cash > 0 {
+                    text.push(' ');
+                    text.push_str(&tf("Includes {0} paid to suppliers in cash.", &[fmt_money(s.supplier_cash)]));
                 }
                 notice.set(Some(text));
                 err.set(None);
@@ -2512,6 +2554,496 @@ fn LabelsPanel() -> Element {
                 }
             }
             if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+        }
+    }
+}
+
+
+// ───────────────────────── Purchasing (suppliers, purchase orders) ─────────────────────────
+
+#[derive(Clone, PartialEq)]
+struct PoRow { product_id: i64, label: String, qty: String, cost: String }
+
+#[component]
+fn PurchasingScreen() -> Element {
+    let editing = use_signal(|| Option::<i64>::None);
+    let msg = use_signal(|| Option::<(bool, String)>::None);
+    rsx! {
+        div { class: "stack",
+            PurchaseEditor { editing, msg }
+            PurchaseHistory { editing }
+            SuppliersPanel {}
+        }
+    }
+}
+
+#[component]
+fn PurchaseEditor(editing: Signal<Option<i64>>, msg: Signal<Option<(bool, String)>>) -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let me = consume_context::<Signal<Option<User>>>()();
+    let can_pay = me.as_ref().map(|u| u.role.can(Permission::PaySuppliers)).unwrap_or(false);
+    let mut supplier = use_signal(|| 0i64);
+    let mut note = use_signal(String::new);
+    let mut rows = use_signal(Vec::<PoRow>::new);
+    let mut q = use_signal(String::new);
+    let mut paid_now = use_signal(String::new);
+    let mut by_bank = use_signal(|| false);
+
+    let suppliers = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().list_suppliers("", false).unwrap_or_default() })
+    };
+    let found = {
+        let db = db.clone();
+        use_memo(move || {
+            let t = q();
+            if t.trim().is_empty() { return Vec::new(); }
+            db.lock().unwrap().search_products(&t).unwrap_or_default().into_iter().take(8).collect::<Vec<_>>()
+        })
+    };
+
+    // Opening a draft from the history list loads it into the form.
+    {
+        let db = db.clone();
+        use_effect(move || {
+            if let Some(id) = editing() {
+                let po = db.lock().unwrap().get_purchase(id);
+                if let Ok(po) = po {
+                    supplier.set(po.supplier_id);
+                    note.set(po.note.clone());
+                    rows.set(po.lines.iter().map(|l| PoRow { product_id: l.product_id, label: format!("{} — {}", l.sku, l.name), qty: l.qty.to_string(), cost: fmt_money(l.unit_cost) }).collect());
+                }
+            }
+        });
+    }
+
+    let mut reset = move || {
+        supplier.set(0); note.set(String::new()); rows.set(Vec::new()); q.set(String::new());
+        paid_now.set(String::new()); editing.set(None);
+    };
+
+    // Turn the typed rows into core inputs, or explain what is wrong.
+    let build = move || -> Result<Vec<sidepos_core::purchasing::PurchaseLineInput>, String> {
+        let mut out = Vec::new();
+        for r in rows() {
+            let qty = r.qty.trim().parse::<i64>().map_err(|_| tr("quantity must be at least 1"))?;
+            let unit_cost = parse_amount(&r.cost).map_err(|e| tr(&e))?;
+            out.push(sidepos_core::purchasing::PurchaseLineInput { product_id: r.product_id, qty, unit_cost });
+        }
+        Ok(out)
+    };
+    let total = move || -> Money {
+        rows().iter().map(|r| r.qty.trim().parse::<i64>().unwrap_or(0).max(0) * parse_amount(&r.cost).unwrap_or(0).max(0)).sum()
+    };
+
+    let save_draft = {
+        let db = db.clone();
+        move |_| {
+            if supplier() == 0 { msg.set(Some((false, tr("Choose a supplier")))); return; }
+            let lines = match build() { Ok(l) => l, Err(e) => { msg.set(Some((false, e))); return; } };
+            let res = {
+                let mut d = db.lock().unwrap();
+                match editing() {
+                    Some(id) => d.update_purchase(id, supplier(), &note(), &lines).map(|_| id),
+                    None => d.create_purchase(supplier(), &note(), &lines),
+                }
+            };
+            match res {
+                Ok(_) => { reset(); msg.set(Some((true, tr("Draft saved")))); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    let receive = {
+        let db = db.clone();
+        move |_| {
+            if supplier() == 0 { msg.set(Some((false, tr("Choose a supplier")))); return; }
+            let lines = match build() { Ok(l) => l, Err(e) => { msg.set(Some((false, e))); return; } };
+            let paid = if paid_now().trim().is_empty() { 0 } else {
+                match parse_amount(&paid_now()) { Ok(v) => v, Err(e) => { msg.set(Some((false, tr(&e)))); return; } }
+            };
+            let method = if by_bank() { sidepos_core::purchasing::SupplierPay::Bank } else { sidepos_core::purchasing::SupplierPay::Cash };
+            let res = {
+                let mut d = db.lock().unwrap();
+                let id = match editing() {
+                    Some(id) => d.update_purchase(id, supplier(), &note(), &lines).map(|_| id),
+                    None => d.create_purchase(supplier(), &note(), &lines),
+                };
+                match id {
+                    Ok(id) => { editing.set(Some(id)); d.receive_purchase(id, paid, method) }
+                    Err(e) => Err(e),
+                }
+            };
+            match res {
+                Ok(t) => { reset(); msg.set(Some((true, tf("Stock received. Purchase total {0}", &[fmt_cur(t)])))); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    let cancel_draft = {
+        let db = db.clone();
+        move |_| {
+            if let Some(id) = editing() {
+                let r = db.lock().unwrap().cancel_purchase(id);
+                match r {
+                    Ok(_) => { reset(); msg.set(Some((true, tr("Purchase cancelled")))); refresh += 1; }
+                    Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+                }
+            }
+        }
+    };
+    let add_low_stock = {
+        let db = db.clone();
+        move |_| {
+            let sugg = db.lock().unwrap().reorder_suggestions().unwrap_or_default();
+            if sugg.is_empty() { msg.set(Some((false, tr("Nothing is low on stock")))); return; }
+            let mut cur = rows();
+            for s in sugg {
+                if cur.iter().any(|r| r.product_id == s.product.id) { continue; }
+                cur.push(PoRow { product_id: s.product.id, label: format!("{} — {}", s.product.sku, s.product.name), qty: s.suggested_qty.to_string(), cost: fmt_money(s.product.cost) });
+            }
+            rows.set(cur);
+            msg.set(None);
+        }
+    };
+
+    rsx! {
+        section { class: "panel",
+            h2 { if let Some(id) = editing() { {tf("Purchase draft #{0}", &[id.to_string()])} } else { {tr("New purchase")} } }
+            div { class: "row",
+                select { value: "{supplier}", onchange: move |e| supplier.set(e.value().parse().unwrap_or(0)),
+                    option { value: "0", {tr("Choose a supplier")} }
+                    for s in suppliers() { option { key: "{s.id}", value: "{s.id}", "{s.name}" } }
+                }
+                input { placeholder: tr("Note (optional)"), value: "{note}", oninput: move |e| note.set(e.value()) }
+                button { onclick: add_low_stock, {tr("Add low-stock items")} }
+            }
+            input { placeholder: tr("Search products to add…"), value: "{q}", oninput: move |e| q.set(e.value()) }
+            if !found().is_empty() {
+                div { class: "row chips",
+                    for p in found() {
+                        button { key: "{p.id}", onclick: {
+                            let p = p.clone();
+                            move |_| {
+                                let mut cur = rows();
+                                if !cur.iter().any(|r| r.product_id == p.id) {
+                                    cur.push(PoRow { product_id: p.id, label: format!("{} — {}", p.sku, p.name), qty: "1".into(), cost: fmt_money(p.cost) });
+                                    rows.set(cur);
+                                }
+                                q.set(String::new());
+                            }
+                        }, "{p.name}" }
+                    }
+                }
+            }
+            if rows().is_empty() { p { class: "muted", {tr("No products added yet.")} } } else {
+                table {
+                    thead { tr { th { {tr("Product")} } th { {tr("Qty")} } th { {tr("Unit cost")} } th { {tr("Line total")} } th { "" } } }
+                    tbody {
+                        for (i, r) in rows().into_iter().enumerate() {
+                            tr { key: "{r.product_id}",
+                                td { "{r.label}" }
+                                td { input { class: "narrow-input", value: "{r.qty}", oninput: move |e| { let mut c = rows(); c[i].qty = e.value(); rows.set(c); } } }
+                                td { input { class: "narrow-input", value: "{r.cost}", oninput: move |e| { let mut c = rows(); c[i].cost = e.value(); rows.set(c); } } }
+                                td { "{fmt_money(r.qty.trim().parse::<i64>().unwrap_or(0).max(0) * parse_amount(&r.cost).unwrap_or(0).max(0))}" }
+                                td { class: "actions", button { onclick: move |_| { let mut c = rows(); c.remove(i); rows.set(c); }, {tr("Remove")} } }
+                            }
+                        }
+                    }
+                }
+            }
+            div { class: "row spread",
+                strong { {tf("Total: {0}", &[fmt_cur(total())])} }
+                span { class: "muted", {tr("Receiving sets each product's cost to this unit cost.")} }
+            }
+            if can_pay {
+                div { class: "row",
+                    input { placeholder: tr("Paid now (optional)"), value: "{paid_now}", oninput: move |e| paid_now.set(e.value()) }
+                    button { class: if !by_bank() { "active" } else { "" }, onclick: move |_| by_bank.set(false), {tr("Cash")} }
+                    button { class: if by_bank() { "active" } else { "" }, onclick: move |_| by_bank.set(true), {tr("Bank")} }
+                }
+            }
+            div { class: "row",
+                button { onclick: save_draft, {tr("Save draft")} }
+                button { class: "primary", onclick: receive, {tr("Receive stock")} }
+                if editing().is_some() { button { onclick: cancel_draft, {tr("Cancel purchase")} } }
+                if editing().is_some() || !rows().is_empty() { button { onclick: move |_| { reset(); msg.set(None); }, {tr("Clear")} } }
+            }
+            if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+        }
+    }
+}
+
+#[component]
+fn PurchaseHistory(editing: Signal<Option<i64>>) -> Element {
+    let db = consume_context::<Db>();
+    let refresh = consume_context::<Signal<u32>>();
+    let mut viewing = use_signal(|| Option::<i64>::None);
+    let list = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().list_purchases(None, 60).unwrap_or_default() })
+    };
+    let detail = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); viewing().and_then(|id| db.lock().unwrap().get_purchase(id).ok()) })
+    };
+    rsx! {
+        section { class: "panel",
+            h2 { {tr("Purchases")} }
+            if list().is_empty() { p { class: "muted", {tr("No purchases yet.")} } }
+            table {
+                thead { tr { th { {tr("No.")} } th { {tr("Date (UTC)")} } th { {tr("Supplier")} } th { {tr("Status")} } th { {tr("Total")} } th { "" } } }
+                tbody {
+                    for p in list() {
+                        tr { key: "{p.id}", class: if p.status == "cancelled" { "muted" } else { "" },
+                            td { "{p.number}" } td { "{p.created_at}" } td { "{p.supplier}" }
+                            td { {tr(&p.status)} }
+                            td { "{fmt_money(p.total)}" }
+                            td { class: "actions",
+                                if p.status == "draft" {
+                                    button { onclick: { let id = p.id; move |_| { viewing.set(None); editing.set(Some(id)); } }, {tr("Open")} }
+                                } else {
+                                    button { onclick: { let id = p.id; move |_| viewing.set(Some(id)) }, {tr("View")} }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(po) = detail() {
+                div { class: "refundbox",
+                    div { class: "row spread",
+                        h3 { {tf("{0} — {1}", &[po.number.clone(), po.supplier.clone()])} }
+                        button { onclick: move |_| viewing.set(None), {tr("Close")} }
+                    }
+                    table {
+                        thead { tr { th { {tr("Product")} } th { {tr("Qty")} } th { {tr("Unit cost")} } th { {tr("Line total")} } } }
+                        tbody {
+                            for l in po.lines.iter() {
+                                tr { key: "{l.product_id}", td { "{l.sku} — {l.name}" } td { "{l.qty}" } td { "{fmt_money(l.unit_cost)}" } td { "{fmt_money(l.qty * l.unit_cost)}" } }
+                            }
+                        }
+                    }
+                    strong { {tf("Total: {0}", &[fmt_cur(po.total)])} }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn SuppliersPanel() -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let mut q = use_signal(String::new);
+    let mut show_hidden = use_signal(|| false);
+    let (mut name, mut phone, mut note) = (use_signal(String::new), use_signal(String::new), use_signal(String::new));
+    let mut editing = use_signal(|| Option::<i64>::None);
+    let mut open = use_signal(|| Option::<i64>::None);
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let list = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().list_suppliers(&q(), show_hidden()).unwrap_or_default() })
+    };
+    let mut clear_form = move || { for s in [&mut name, &mut phone, &mut note] { s.set(String::new()); } editing.set(None); };
+    let save = {
+        let db = db.clone();
+        move |_| {
+            let s = sidepos_core::purchasing::NewSupplier { name: name(), phone: phone(), note: note() };
+            let res = {
+                let mut d = db.lock().unwrap();
+                match editing() {
+                    Some(id) => d.update_supplier(id, &s).map(|_| tr("Changes saved")),
+                    None => d.add_supplier(&s).map(|_| tr("Supplier added")),
+                }
+            };
+            match res {
+                Ok(t) => { clear_form(); msg.set(Some((true, t))); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    rsx! {
+        section { class: "panel",
+            div { class: "row spread",
+                h2 { {tr("Suppliers")} }
+                label { class: "check",
+                    input { r#type: "checkbox", checked: show_hidden(), onchange: move |e| show_hidden.set(e.checked()) }
+                    {tr("Show hidden")}
+                }
+            }
+            div { class: "row",
+                input { placeholder: tr("Name"), value: "{name}", oninput: move |e| name.set(e.value()) }
+                input { placeholder: tr("Phone"), value: "{phone}", oninput: move |e| phone.set(e.value()) }
+                input { placeholder: tr("Note (optional)"), value: "{note}", oninput: move |e| note.set(e.value()) }
+                button { class: "primary", onclick: save, if editing().is_some() { {tr("Save changes")} } else { {tr("Add supplier")} } }
+                if editing().is_some() { button { onclick: move |_| { clear_form(); msg.set(None); }, {tr("Cancel")} } }
+            }
+            input { placeholder: tr("Search suppliers…"), value: "{q}", oninput: move |e| q.set(e.value()) }
+            if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+            if let Some(id) = open() { SupplierAccount { key: "{id}", supplier_id: id, msg, on_close: move |_| open.set(None) } }
+            if list().is_empty() { p { class: "muted", {tr("No suppliers yet.")} } }
+            table {
+                thead { tr { th { {tr("Name")} } th { {tr("Phone")} } th { {tr("We owe")} } th { "" } } }
+                tbody {
+                    for s in list() {
+                        tr { key: "{s.id}", class: if s.active { "" } else { "muted" },
+                            td { "{s.name}" if !s.active { " ({tr(\"hidden\")})" } }
+                            td { "{s.phone}" }
+                            td { class: if s.balance > 0 { "low" } else { "" }, "{fmt_money(s.balance)}" }
+                            td { class: "actions",
+                                button { onclick: { let id = s.id; move |_| { msg.set(None); open.set(Some(id)) } }, {tr("Account")} }
+                                button { onclick: { let s = s.clone(); move |_| { name.set(s.name.clone()); phone.set(s.phone.clone()); note.set(s.note.clone()); editing.set(Some(s.id)); msg.set(None); } }, {tr("Edit")} }
+                                button { onclick: { let (id, active) = (s.id, s.active); let db = db.clone(); move |_| {
+                                    let r = db.lock().unwrap().set_supplier_active(id, !active);
+                                    match r { Ok(_) => refresh += 1, Err(e) => msg.set(Some((false, tr(&e.to_string())))) }
+                                } }, if s.active { {tr("Hide")} } else { {tr("Show")} } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One supplier's statement, with the forms to pay them (and, for the owner, adjust).
+#[component]
+fn SupplierAccount(supplier_id: i64, msg: Signal<Option<(bool, String)>>, on_close: EventHandler<()>) -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let me = consume_context::<Signal<Option<User>>>()();
+    let can_pay = me.as_ref().map(|u| u.role.can(Permission::PaySuppliers)).unwrap_or(false);
+    let can_adjust = me.as_ref().map(|u| u.role.can(Permission::AdjustDebt)).unwrap_or(false);
+    let mut amount = use_signal(String::new);
+    let mut by_bank = use_signal(|| false);
+    let mut pay_note = use_signal(String::new);
+    let mut adj = use_signal(String::new);
+    let mut adj_note = use_signal(String::new);
+    let sup = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().get_supplier(supplier_id).ok() })
+    };
+    let stmt = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().supplier_statement(supplier_id).unwrap_or_default() })
+    };
+    let Some(s) = sup() else { return rsx! {}; };
+    let pay = {
+        let db = db.clone();
+        move |_| {
+            let a = match parse_amount(&amount()) { Ok(v) => v, Err(e) => { msg.set(Some((false, tr(&e)))); return; } };
+            let m = if by_bank() { sidepos_core::purchasing::SupplierPay::Bank } else { sidepos_core::purchasing::SupplierPay::Cash };
+            let r = db.lock().unwrap().pay_supplier(supplier_id, a, m, &pay_note());
+            match r {
+                Ok(left) => { msg.set(Some((true, tf("Payment recorded. We still owe {0}", &[fmt_cur(left)])))); amount.set(String::new()); pay_note.set(String::new()); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    let adjust = {
+        let db = db.clone();
+        move |_| {
+            // Typing 5 adds 5 to what we owe; -5 reduces it.
+            let t = adj().trim().to_string();
+            let (neg, digits) = match t.strip_prefix('-') { Some(r) => (true, r.trim().to_string()), None => (false, t) };
+            let a = match parse_amount(&digits) { Ok(v) => v, Err(e) => { msg.set(Some((false, tr(&e)))); return; } };
+            let r = db.lock().unwrap().adjust_supplier_debt(supplier_id, if neg { -a } else { a }, &adj_note());
+            match r {
+                Ok(left) => { msg.set(Some((true, tf("Adjusted. We now owe {0}", &[fmt_cur(left)])))); adj.set(String::new()); adj_note.set(String::new()); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+    rsx! {
+        div { class: "refundbox",
+            div { class: "row spread",
+                h3 { {tf("We owe {0}: {1}", &[s.name.clone(), fmt_cur(s.balance)])} }
+                button { onclick: move |_| on_close.call(()), {tr("Close")} }
+            }
+            if can_pay && s.balance > 0 {
+                div { class: "row",
+                    input { placeholder: tr("Amount paid"), value: "{amount}", oninput: move |e| amount.set(e.value()) }
+                    button { onclick: move |_| amount.set(fmt_money(s.balance)), {tr("All")} }
+                    button { class: if !by_bank() { "active" } else { "" }, onclick: move |_| by_bank.set(false), {tr("Cash")} }
+                    button { class: if by_bank() { "active" } else { "" }, onclick: move |_| by_bank.set(true), {tr("Bank")} }
+                }
+                div { class: "row",
+                    input { placeholder: tr("Note (optional)"), value: "{pay_note}", oninput: move |e| pay_note.set(e.value()) }
+                    button { class: "primary", onclick: pay, {tr("Pay supplier")} }
+                }
+            }
+            if can_adjust {
+                div { class: "row",
+                    input { placeholder: tr("Adjust: 500 adds, -500 reduces"), value: "{adj}", oninput: move |e| adj.set(e.value()) }
+                    input { placeholder: tr("Reason (required)"), value: "{adj_note}", oninput: move |e| adj_note.set(e.value()) }
+                    button { onclick: adjust, {tr("Adjust")} }
+                }
+            }
+            table {
+                thead { tr { th { {tr("Date (UTC)")} } th { {tr("Type")} } th { {tr("Amount")} } th { {tr("Balance")} } th { {tr("Note")} } } }
+                tbody {
+                    for e in stmt().into_iter().rev() {
+                        tr { key: "{e.id}",
+                            td { "{e.created_at}" }
+                            td { {tr(&e.kind)} if let Some(r) = &e.purchase_number { " {r}" } if let Some(m) = &e.method { " ({tr(m)})" } }
+                            td { class: if e.amount > 0 { "low" } else { "" }, {if e.amount > 0 { format!("+{}", fmt_money(e.amount)) } else { fmt_money(e.amount) }} }
+                            td { "{fmt_money(e.balance_after)}" }
+                            td { "{e.note}" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn PayablesReport() -> Element {
+    let db = consume_context::<Db>();
+    let refresh = consume_context::<Signal<u32>>();
+    let fmt = use_signal(|| CsvFormat::EXCEL_FR);
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let rep = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().payables_report().ok() })
+    };
+    let export = {
+        let db = db.clone();
+        move |_| {
+            let res = db.lock().unwrap().export_payables_csv(fmt());
+            msg.set(Some(match res {
+                Ok(bytes) => match save_export(&db, "payables", &bytes) {
+                    Ok(p) => (true, tf("Saved: {0}", &[p.display().to_string()])),
+                    Err(e) => (false, e),
+                },
+                Err(e) => (false, tr(&e.to_string())),
+            }));
+        }
+    };
+    rsx! {
+        section { class: "panel spaced-top",
+            div { class: "row spread",
+                h2 { {tr("What I owe suppliers")} }
+                if let Some(r) = rep() { strong { {tf("Total we owe: {0}", &[fmt_cur(r.total)])} } }
+            }
+            match rep() {
+                Some(r) if !r.rows.is_empty() => rsx! {
+                    table {
+                        thead { tr { th { {tr("Supplier")} } th { {tr("Phone")} } th { {tr("We owe")} } th { {tr("Last activity")} } } }
+                        tbody {
+                            for d in r.rows {
+                                tr { key: "{d.supplier_id}", td { "{d.name}" } td { "{d.phone}" } td { class: "low", "{fmt_money(d.balance)}" } td { "{d.last_activity}" } }
+                            }
+                        }
+                    }
+                },
+                _ => rsx! { p { class: "muted", {tr("We owe nothing to any supplier.")} } },
+            }
+            FormatPicker { fmt }
+            div { class: "row", button { onclick: export, {tr("Export payables (CSV)")} } }
+            ExportResult { msg }
         }
     }
 }

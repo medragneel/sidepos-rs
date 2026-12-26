@@ -101,7 +101,7 @@ fn old_log_rows_survive_the_upgrade_and_logging_still_works_afterwards() {
         c.execute_batch("INSERT INTO audit_log (action, detail) VALUES ('product_added', 'legacy row'); PRAGMA user_version = 7;").unwrap();
     }
     let mut db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 11);
+    assert_eq!(db.schema_version().unwrap(), 12);
     db.create_user("Amine", "1234", Role::Owner).unwrap();
     db.login("Amine", "1234").unwrap();
     let rows = db.audit_entries(Some("product_added"), 10).unwrap();

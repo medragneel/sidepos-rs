@@ -16,6 +16,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/009_categories.sql"),
     include_str!("../migrations/010_tax.sql"),
     include_str!("../migrations/011_customers_credit.sql"),
+    include_str!("../migrations/012_suppliers_purchasing.sql"),
 ];
 
 pub struct Database {
@@ -26,17 +27,29 @@ pub struct Database {
 
 impl Database {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
-        if let Some(parent) = path.as_ref().parent() {
+        Self::open_to(path, MIGRATIONS.len())
+    }
+
+    /// Opens (and migrates) only up to `max_version`. Used by tests to build an "older" database.
+    #[doc(hidden)]
+    pub fn open_limited(path: impl AsRef<Path>, max_version: usize) -> Result<Self> {
+        Self::open_to(path, max_version)
+    }
+
+    fn open_to(path: impl AsRef<Path>, limit: usize) -> Result<Self> {
+        let path = path.as_ref();
+        if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        Self::init(Connection::open(path)?)
+        let backup_dir = path.parent().map(|p| p.join("pre-upgrade-backups"));
+        Self::init(Connection::open(path)?, limit, backup_dir.as_deref())
     }
 
     pub fn open_in_memory() -> Result<Self> {
-        Self::init(Connection::open_in_memory()?)
+        Self::init(Connection::open_in_memory()?, MIGRATIONS.len(), None)
     }
 
-    fn init(conn: Connection) -> Result<Self> {
+    fn init(conn: Connection, limit: usize, backup_dir: Option<&Path>) -> Result<Self> {
         conn.execute_batch(
             "PRAGMA journal_mode = WAL;
              PRAGMA synchronous = FULL;
@@ -44,10 +57,40 @@ impl Database {
              PRAGMA busy_timeout = 5000;",
         )?;
         let mut db = Database { conn, actor: None };
-        db.migrate()?;
+        // Installing a new version of the app must never put the shop's data at risk: if this
+        // start will change an existing database, keep a copy of it first.
+        if let Some(dir) = backup_dir {
+            let current = db.schema_version()? as usize;
+            if current > 0 && current < limit {
+                db.backup_before_upgrade(dir, current, limit)?;
+            }
+        }
+        db.migrate_to(limit)?;
         // A crash may have left a stale login marker behind.
-        db.conn.execute("UPDATE session_actor SET user_id = NULL", [])?;
+        if limit == MIGRATIONS.len() {
+            db.conn.execute("UPDATE session_actor SET user_id = NULL", [])?;
+        }
         Ok(db)
+    }
+
+    fn backup_before_upgrade(&self, dir: &Path, from: usize, to: usize) -> Result<()> {
+        const KEEP: usize = 5;
+        let fail = |e: String| Error::Invalid(format!("could not back up the data before upgrading: {e}"));
+        std::fs::create_dir_all(dir).map_err(|e| fail(e.to_string()))?;
+        let stamp: String = self.conn.query_row("SELECT strftime('%Y%m%d-%H%M%S', 'now', 'localtime')", [], |r| r.get(0))?;
+        self.backup_to(dir.join(format!("pre-upgrade-{stamp}-v{from}-to-v{to}.db"))).map_err(|e| fail(e.to_string()))?;
+        // keep the newest few only
+        let mut files: Vec<_> = std::fs::read_dir(dir)
+            .map_err(|e| fail(e.to_string()))?
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with("pre-upgrade-"))
+            .map(|e| e.path())
+            .collect();
+        files.sort();
+        for old in files.iter().take(files.len().saturating_sub(KEEP)) {
+            let _ = std::fs::remove_file(old);
+        }
+        Ok(())
     }
 
     pub fn schema_version(&self) -> Result<i64> {
@@ -55,6 +98,10 @@ impl Database {
     }
 
     pub(crate) fn migrate(&mut self) -> Result<()> {
+        self.migrate_to(MIGRATIONS.len())
+    }
+
+    fn migrate_to(&mut self, limit: usize) -> Result<()> {
         let current = self.schema_version()? as usize;
         if current > MIGRATIONS.len() {
             return Err(Error::Invalid(format!(
@@ -62,7 +109,7 @@ impl Database {
                 MIGRATIONS.len()
             )));
         }
-        for (i, sql) in MIGRATIONS.iter().enumerate().skip(current) {
+        for (i, sql) in MIGRATIONS.iter().enumerate().take(limit).skip(current) {
             let tx = self.conn.transaction()?;
             tx.execute_batch(sql)?;
             tx.execute_batch(&format!("PRAGMA user_version = {}", i + 1))?;

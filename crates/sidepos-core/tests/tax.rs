@@ -237,7 +237,7 @@ fn v9_database_upgrades_with_old_sales_untaxed_and_defaults_in_place() {
         ).unwrap();
     }
     let mut db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 11);
+    assert_eq!(db.schema_version().unwrap(), 12);
     let s = db.tax_settings().unwrap();
     assert_eq!((s.enabled, s.default_bp), (false, 1900));
     assert_eq!(db.get_receipt(1).unwrap().tax, vec![row(0, 11900, 0, 11900)]);

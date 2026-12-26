@@ -38,3 +38,14 @@ Send the file back and I will apply the corrections.
 - Arabic receipt: ... (size, joining, edges)
 - Screens: list of problems + screenshots
 - Translation review: file attached / not yet
+
+
+## Windows installer checklist (v0.22)
+
+On a clean Windows 10/11 machine (a VM is fine), offline:
+1. Run `sidepos-setup-X.Y.Z.exe`: it installs without asking for admin rights; Start-menu entry exists; app starts.
+2. Create a product and a sale. Close sidePos.
+3. Run the *next* installer version over it: no "already installed" problem, shortcuts kept, product and sale still there. If the version changed the database format, a file appears in `%APPDATA%\sidePos\data\pre-upgrade-backups`.
+4. Start sidePos and leave it open, run the installer again: it offers to close sidePos.
+5. Uninstall, answer **No** to deleting data, reinstall: data is back. Uninstall again, answer **Yes**: `%APPDATA%\sidePos` is gone.
+6. On a PC without WebView2 (rare): the installer warns before installing.

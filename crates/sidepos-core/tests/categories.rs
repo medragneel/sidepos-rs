@@ -156,7 +156,7 @@ fn v8_database_upgrades_and_existing_products_start_uncategorized() {
         c.execute_batch("INSERT INTO products (sku,name,price,stock) VALUES ('A','Old',100,3); PRAGMA user_version = 8;").unwrap();
     }
     let db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 11);
+    assert_eq!(db.schema_version().unwrap(), 12);
     let old = db.search_products_in("", CategoryFilter::Uncategorized).unwrap();
     assert_eq!(names(old), ["Old"]);
     db.verify_integrity().unwrap();
