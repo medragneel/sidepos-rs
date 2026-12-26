@@ -102,6 +102,7 @@ fn every_error_the_core_can_raise_has_a_translation() {
         ("audit", include_str!("../src/audit.rs")), ("customers", include_str!("../src/customers.rs")),
         ("labels", include_str!("../src/labels.rs")), ("printing", include_str!("../src/printing.rs")),
         ("purchasing", include_str!("../src/purchasing.rs")),
+        ("stocktake", include_str!("../src/stocktake.rs")),
     ] {
         for marker in ["Error::Invalid(\"", "Error::Forbidden(\""] {
             let mut rest = src;

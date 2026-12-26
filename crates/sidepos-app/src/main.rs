@@ -237,7 +237,7 @@ fn App() -> Element {
                         Some(sh) => rsx! { ShiftBar { opening: sh.opening_cash } PosScreen {} },
                         None => rsx! { OpenShift {} },
                     },
-                    Tab::Products => rsx! { ProductsScreen {} LabelsPanel {} CategoriesPanel {} ProductCsv {} },
+                    Tab::Products => rsx! { ProductsScreen {} StockCountPanel {} LabelsPanel {} CategoriesPanel {} ProductCsv {} },
                     Tab::History => rsx! { HistoryScreen {} },
                     Tab::Customers => rsx! { CustomersScreen {} },
                     Tab::Purchasing => rsx! { PurchasingScreen {} },
@@ -3054,6 +3054,202 @@ fn PayablesReport() -> Element {
             FormatPicker { fmt }
             div { class: "row", button { onclick: export, {tr("Export payables (CSV)")} } }
             ExportResult { msg }
+        }
+    }
+}
+
+
+// ───────────────────────── Stock count (inventaire) ─────────────────────────
+
+#[component]
+fn StockCountPanel() -> Element {
+    let db = consume_context::<Db>();
+    let mut refresh = consume_context::<Signal<u32>>();
+    let mut note = use_signal(String::new);
+    let mut open = use_signal(|| Option::<i64>::None);
+    let mut q = use_signal(String::new);
+    let mut only_open = use_signal(|| false);
+    let mut confirm = use_signal(|| false);
+    let mut msg = use_signal(|| Option::<(bool, String)>::None);
+    let fmt = use_signal(|| CsvFormat::EXCEL_FR);
+
+    let counts = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().list_counts(8).unwrap_or_default() })
+    };
+    // A count in progress is shown right away, so nobody loses it by switching tabs.
+    let draft_id = counts().iter().find(|c| c.status == "draft").map(|c| c.id);
+    let shown = open().or(draft_id);
+    let detail = {
+        let db = db.clone();
+        use_memo(move || {
+            let _ = refresh();
+            let id = open().or_else(|| db.lock().unwrap().list_counts(8).ok()?.iter().find(|c| c.status == "draft").map(|c| c.id))?;
+            db.lock().unwrap().get_count(id).ok()
+        })
+    };
+
+    let start = {
+        let db = db.clone();
+        move |_| {
+            let r = db.lock().unwrap().start_count(&note());
+            match r {
+                Ok(id) => { note.set(String::new()); open.set(Some(id)); msg.set(None); refresh += 1; }
+                Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+            }
+        }
+    };
+
+    rsx! {
+        section { class: "panel spaced-top",
+            div { class: "row spread",
+                h2 { {tr("Stock count")} }
+                if shown.is_some() && open().is_some() && draft_id != open() {
+                    button { onclick: move |_| { open.set(None); confirm.set(false); msg.set(None); }, {tr("Close")} }
+                }
+            }
+            if let Some((ok, t)) = msg() { div { class: if ok { "msg ok" } else { "msg err" }, "{t}" } }
+            match detail() {
+                None => rsx! {
+                    p { class: "muted", {tr("Count what is on the shelves, enter the quantities, and sidePos corrects the stock and lists what is missing or extra.")} }
+                    div { class: "row",
+                        input { placeholder: tr("Note (optional)"), value: "{note}", oninput: move |e| note.set(e.value()) }
+                        button { class: "primary", onclick: start, {tr("Start a stock count")} }
+                    }
+                },
+                Some(c) => {
+                    let is_draft = c.status == "draft";
+                    let res = c.result();
+                    let total_lines = c.lines.len();
+                    let counted_n = c.lines.iter().filter(|l| l.counted.is_some()).count();
+                    let needle = q().trim().to_lowercase();
+                    let visible: Vec<_> = c.lines.iter()
+                        .filter(|l| needle.is_empty() || l.name.to_lowercase().contains(&needle) || l.sku.to_lowercase().contains(&needle))
+                        .filter(|l| !(is_draft && only_open()) || l.counted.is_none())
+                        .filter(|l| is_draft || l.difference().unwrap_or(0) != 0 || !only_open())
+                        .cloned().collect();
+                    let hidden_rows = visible.len().saturating_sub(200);
+                    let id = c.id;
+                    rsx! {
+                        div { class: "row spread",
+                            h3 { {tf("{0} — {1}", &[c.number.clone(), tr(&c.status)])} }
+                            span { class: "muted", "{c.created_at}" }
+                        }
+                        if !c.note.is_empty() { p { class: "muted", "{c.note}" } }
+                        div { class: "row spread",
+                            strong { {tf("{0} of {1} products counted", &[counted_n.to_string(), total_lines.to_string()])} }
+                            span { {tf("Extra: +{0} units ({1}) · Missing: −{2} units ({3})", &[res.units_over.to_string(), fmt_cur(res.value_over), res.units_short.to_string(), fmt_cur(res.value_short)])} }
+                        }
+                        div { class: "row",
+                            input { placeholder: tr("Search products…"), value: "{q}", oninput: move |e| q.set(e.value()) }
+                            label { class: "check",
+                                input { r#type: "checkbox", checked: only_open(), onchange: move |e| only_open.set(e.checked()) }
+                                if is_draft { {tr("Only products not counted yet")} } else { {tr("Only differences")} }
+                            }
+                        }
+                        table {
+                            thead { tr { th { {tr("SKU")} } th { {tr("Product")} } th { {tr("Expected")} } th { {tr("Counted")} } th { {tr("Difference")} } } }
+                            tbody {
+                                for l in visible.into_iter().take(200) {
+                                    tr { key: "{l.product_id}",
+                                        td { "{l.sku}" } td { "{l.name}" } td { "{l.expected}" }
+                                        td {
+                                            if is_draft {
+                                                input { class: "narrow-input", value: "{l.counted.map(|c| c.to_string()).unwrap_or_default()}",
+                                                    onchange: {
+                                                        let db = db.clone(); let pid = l.product_id;
+                                                        move |e| {
+                                                            let t = e.value(); let t = t.trim();
+                                                            let v = if t.is_empty() { None } else {
+                                                                match t.parse::<i64>() { Ok(v) => Some(v), Err(_) => { msg.set(Some((false, tr("Enter a whole number")))); return; } }
+                                                            };
+                                                            let r = db.lock().unwrap().set_counted(id, pid, v);
+                                                            match r { Ok(_) => { msg.set(None); refresh += 1; } Err(e) => msg.set(Some((false, tr(&e.to_string())))) }
+                                                        }
+                                                    } }
+                                            } else { {l.counted.map(|c| c.to_string()).unwrap_or_default()} }
+                                        }
+                                        td { class: if l.difference().unwrap_or(0) < 0 { "low" } else { "" },
+                                            {match l.difference() { Some(d) if d > 0 => format!("+{d}"), Some(d) => d.to_string(), None => String::new() }}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if hidden_rows > 0 { p { class: "muted", {tf("{0} more products: use the search to find them", &[hidden_rows.to_string()])} } }
+                        if is_draft {
+                            if confirm() {
+                                div { class: "refundbox",
+                                    p { {tf("Apply this count? {0} products will change (+{1} / −{2} units). This cannot be undone.", &[res.adjusted_lines.to_string(), res.units_over.to_string(), res.units_short.to_string()])} }
+                                    div { class: "row",
+                                        button { class: "primary", onclick: {
+                                            let db = db.clone();
+                                            move |_| {
+                                                let r = db.lock().unwrap().apply_count(id);
+                                                confirm.set(false);
+                                                match r {
+                                                    Ok(r) => { open.set(Some(id)); msg.set(Some((true, tf("Stock count applied: {0} products adjusted", &[r.adjusted_lines.to_string()])))); refresh += 1; }
+                                                    Err(e) => msg.set(Some((false, tr(&e.to_string())))),
+                                                }
+                                            }
+                                        }, {tr("Yes, apply")} }
+                                        button { onclick: move |_| confirm.set(false), {tr("Back")} }
+                                    }
+                                }
+                            } else {
+                                div { class: "row",
+                                    button { onclick: {
+                                        let db = db.clone();
+                                        move |_| {
+                                            let r = db.lock().unwrap().count_rest_as_expected(id);
+                                            match r { Ok(n) => { msg.set(Some((true, tf("{0} products set to the expected quantity", &[n.to_string()])))); refresh += 1; } Err(e) => msg.set(Some((false, tr(&e.to_string())))) }
+                                        }
+                                    }, {tr("Count the rest as expected")} }
+                                    button { class: "primary", onclick: move |_| { msg.set(None); confirm.set(true); }, {tr("Apply count")} }
+                                    button { onclick: {
+                                        let db = db.clone();
+                                        move |_| {
+                                            let r = db.lock().unwrap().cancel_count(id);
+                                            match r { Ok(_) => { open.set(None); msg.set(Some((true, tr("Stock count cancelled")))); refresh += 1; } Err(e) => msg.set(Some((false, tr(&e.to_string())))) }
+                                        }
+                                    }, {tr("Cancel count")} }
+                                }
+                            }
+                        }
+                        FormatPicker { fmt }
+                        div { class: "row",
+                            button { onclick: {
+                                let db = db.clone();
+                                move |_| {
+                                    let res = db.lock().unwrap().export_count_csv(id, true, fmt());
+                                    msg.set(Some(match res {
+                                        Ok(bytes) => match save_export(&db, "stock-count", &bytes) {
+                                            Ok(p) => (true, tf("Saved: {0}", &[p.display().to_string()])),
+                                            Err(e) => (false, e),
+                                        },
+                                        Err(e) => (false, tr(&e.to_string())),
+                                    }));
+                                }
+                            }, {tr("Export differences (CSV)")} }
+                        }
+                    }
+                },
+            }
+            if !counts().is_empty() {
+                h3 { {tr("Previous counts")} }
+                table {
+                    thead { tr { th { {tr("No.")} } th { {tr("Date (UTC)")} } th { {tr("Status")} } th { {tr("Counted")} } th { "" } } }
+                    tbody {
+                        for c in counts() {
+                            tr { key: "{c.id}", class: if c.status == "cancelled" { "muted" } else { "" },
+                                td { "{c.number}" } td { "{c.created_at}" } td { {tr(&c.status)} }
+                                td { "{c.counted}/{c.lines}" }
+                                td { class: "actions", button { onclick: { let id = c.id; move |_| { confirm.set(false); msg.set(None); open.set(Some(id)); } }, if c.status == "draft" { {tr("Open")} } else { {tr("View")} } } }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

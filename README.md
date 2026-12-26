@@ -132,6 +132,16 @@ The **Purchasing** tab (Owner and Manager) holds suppliers, purchase orders and 
 
 Not included yet: partial deliveries, weighted-average cost, returns to suppliers.
 
+## Stock count (inventaire)
+
+Products tab > **Stock count** (Owner and Manager).
+
+- **Start a stock count** snapshots what the system expects (and the cost) for every active product. Only one count can be open at a time, and it stays open until you apply or cancel it, even if you close the app.
+- Type the counted quantity per product (search by name or SKU; blank = not counted yet). **Count the rest as expected** fills the products that matched.
+- **Apply count** writes one `adjustment` stock movement per difference, in a single transaction, and shows the totals: extra units, missing units and their value at cost. Products never counted are left alone. If any product would end up negative, nothing is changed and you are asked to recount.
+- The difference is applied on top of the current stock, so sales rung up while you were counting are not lost.
+- Applied and cancelled counts are frozen (database triggers) and kept in "Previous counts". **Export differences (CSV)** lists what was missing or extra with a total.
+
 ## Price labels
 
 - **Products tab, Price labels**: search products (or add them all), choose how many labels of each (or one per unit in stock) and a layout: A4 sheet with 3 or 5 columns, or a label roll (50 x 30 mm, 40 x 25 mm).
