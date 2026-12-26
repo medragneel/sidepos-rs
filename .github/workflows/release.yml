@@ -87,11 +87,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p sidepos-core
-      - name: App bundle
-        run: |
-          cargo install dioxus-cli --locked
-          dx bundle --package sidepos-app --release --desktop
+      - name: Build release binary
+        run: cargo build --release -p sidepos-app
+      - name: Build .app and .dmg
+        run: installer/make-dmg.sh ${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
       - uses: actions/upload-artifact@v4
         with:
           name: sidepos-macos-${{ matrix.os }}
-          path: dist/**
+          path: dist/*.dmg
