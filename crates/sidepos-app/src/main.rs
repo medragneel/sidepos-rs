@@ -69,6 +69,14 @@ fn new_key() -> String {
     format!("sale-{n}")
 }
 
+/// The sidePos mark, inline so it needs no file at runtime.
+const LOGO_SVG: &str = include_str!("../assets/logo.svg");
+
+/// Window / taskbar icon: 128x128 raw RGBA.
+fn window_icon() -> Option<dioxus::desktop::tao::window::Icon> {
+    dioxus::desktop::tao::window::Icon::from_rgba(include_bytes!("../assets/icon-128.rgba").to_vec(), 128, 128).ok()
+}
+
 fn main() {
     // The app is dark. On Linux the native <select> popup is drawn by GTK, which ignores page CSS, so
     // ask GTK for its dark variant too (unless the user already chose a theme). Must run before any
@@ -85,6 +93,7 @@ fn main() {
             let msg = format!("{}\n\n{}", tr_en_fr(&e.to_string()), db_path().display());
             let window = dioxus::desktop::WindowBuilder::new()
                 .with_title("sidePos")
+                .with_window_icon(window_icon())
                 .with_inner_size(dioxus::desktop::LogicalSize::new(640.0, 360.0));
             let cfg = dioxus::desktop::Config::new().with_window(window).with_menu(None);
             LaunchBuilder::desktop().with_cfg(cfg).with_context(StartupError(msg)).launch(StartupErrorScreen);
@@ -96,6 +105,7 @@ fn main() {
     let db: Db = Arc::new(Mutex::new(db));
     let window = dioxus::desktop::WindowBuilder::new()
         .with_title("sidePos")
+        .with_window_icon(window_icon())
         .with_inner_size(dioxus::desktop::LogicalSize::new(1200.0, 780.0))
         .with_min_inner_size(dioxus::desktop::LogicalSize::new(900.0, 600.0));
     let cfg = dioxus::desktop::Config::new().with_window(window).with_menu(None);
@@ -187,7 +197,7 @@ fn App() -> Element {
         style { "{CSS}" }
         div { class: "app", dir: if LANG().is_rtl() { "rtl" } else { "ltr" }, lang: LANG().code(),
             nav { class: "nav",
-                span { class: "brand", "sidePos" }
+                span { class: "brand", span { class: "logo", dangerous_inner_html: LOGO_SVG } "sidePos" }
                 button { class: if tab() == Tab::Pos { "active" } else { "" }, onclick: move |_| tab.set(Tab::Pos), {tr("Checkout")} }
                 if can(Permission::ManageProducts) {
                     button { class: if tab() == Tab::Products { "active" } else { "" }, onclick: move |_| tab.set(Tab::Products), {tr("Products")} }

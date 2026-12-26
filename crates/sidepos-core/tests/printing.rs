@@ -40,6 +40,13 @@ mod cups {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    /// Writing a script and then running it must not overlap with another test forking a process,
+    /// or Linux refuses to run it ("Text file busy"). So these tests take turns.
+    fn lock() -> std::sync::MutexGuard<'static, ()> {
+        static L: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        L.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn script(dir: &std::path::Path, name: &str, body: &str) -> String {
         let p = dir.join(name);
         std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
@@ -49,6 +56,7 @@ mod cups {
 
     #[test]
     fn lp_gets_the_queue_name_raw_option_and_the_exact_bytes() {
+        let _g = lock();
         let dir = tempfile::tempdir().unwrap();
         let lp = script(dir.path(), "lp", r#"echo "$@" > "$0.args"; cat > "$0.stdin""#);
         let bytes: Vec<u8> = (0u8..=255).collect(); // every byte value must survive
@@ -59,6 +67,7 @@ mod cups {
 
     #[test]
     fn a_failing_lp_reports_its_own_message() {
+        let _g = lock();
         let dir = tempfile::tempdir().unwrap();
         let lp = script(dir.path(), "lp", r#"cat > /dev/null; echo "lp: The printer or class does not exist." >&2; exit 1"#);
         let err = send_via_cups(&lp, "Nope", b"x").unwrap_err().to_string();
@@ -69,6 +78,7 @@ mod cups {
 
     #[test]
     fn a_missing_cups_is_explained() {
+        let _g = lock();
         let err = send_via_cups("/definitely/not/here/lp", "Q", b"x").unwrap_err().to_string();
         assert!(err.contains("CUPS") && err.contains("not found"), "{err}");
         assert!(list_via_cups("/definitely/not/here/lpstat").is_err());
@@ -76,6 +86,7 @@ mod cups {
 
     #[test]
     fn printer_listing_reads_one_queue_per_line() {
+        let _g = lock();
         let dir = tempfile::tempdir().unwrap();
         let lpstat = script(dir.path(), "lpstat", r#"[ "$1" = "-e" ] && printf 'Receipt_Printer\n\nOffice\n'"#);
         assert_eq!(list_via_cups(&lpstat).unwrap(), ["Receipt_Printer", "Office"]);

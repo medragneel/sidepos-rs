@@ -3,7 +3,8 @@
 body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .app { display:flex; flex-direction:column; height:100vh; }
 .nav { display:flex; gap:8px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
-.brand { font-weight:700; margin-inline-end:16px; color:var(--accent); }
+.brand { font-weight:700; margin-inline-end:16px; color:var(--accent); display:inline-flex; align-items:center; gap:8px; }
+.brand .logo { display:inline-flex; }
 .badge { margin-inline-start:auto; color:var(--muted); font-size:12px; }
 .main { flex:1; overflow:auto; padding:16px; }
 button { background:#232834; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
