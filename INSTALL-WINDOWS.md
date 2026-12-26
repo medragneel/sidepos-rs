@@ -4,7 +4,7 @@
 
 1. Get `sidepos-setup-X.Y.Z.exe` (from the GitHub Actions run, artifact **sidepos-windows-installer**, or from whoever supports you). Copy it to the shop computer with a USB stick if needed: **sidePos itself never needs internet.**
 2. Double-click it. Windows 10/11, 64-bit. No administrator rights are needed; it installs for the current user. If Windows says "unknown publisher", click *More info → Run anyway* (see "Code signing" below to remove this warning).
-3. Choose English or French, optionally tick the desktop shortcut, finish. A Start-menu entry is created.
+3. Choose English, French or Arabic, optionally tick the desktop shortcut, finish. A Start-menu entry is created.
 
 ### Updating to a new version
 Run the newer `sidepos-setup-…exe` on top. It closes sidePos if it is open, replaces the program and keeps everything else:
@@ -47,6 +47,6 @@ Without a certificate Windows SmartScreen shows "unknown publisher" the first ti
 3. Re-run the workflow. When both secrets exist it signs `sidepos.exe` and the installer with SHA-256 and a timestamp. These steps were written without a certificate to test with, so expect to adjust them on the first signed run.
 
 ### Known limits
-- The installer wizard is English and French (Inno Setup ships no official Arabic translation); the app itself is English, French and Arabic.
+- The installer wizard is English, French and Arabic (right-to-left). Inno Setup ships no official Arabic translation, so `installer/Arabic.isl` translates the main wizard texts and shop-specific messages; any other dialog falls back to English. `sidepos.exe` carries the sidePos icon, so Explorer, the taskbar and "Apps" show the logo.
 - The `.exe` file itself has no embedded icon yet (the shortcuts and the window do). Embedding one needs a Windows resource compiler step in the build.
 - Not tested on real Windows by me: the script was written and checked by reading, not run. First run on the CI, then on a clean machine (see `VALIDATION.md`).

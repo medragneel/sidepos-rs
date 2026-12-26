@@ -49,3 +49,8 @@ On a clean Windows 10/11 machine (a VM is fine), offline:
 4. Start sidePos and leave it open, run the installer again: it offers to close sidePos.
 5. Uninstall, answer **No** to deleting data, reinstall: data is back. Uninstall again, answer **Yes**: `%APPDATA%\sidePos` is gone.
 6. On a PC without WebView2 (rare): the installer warns before installing.
+
+### Windows icon and Arabic installer (v0.23.2)
+- [ ] In Explorer, `sidepos.exe` (portable zip and installed) shows the SP logo, not the default icon.
+- [ ] Installer language dialog lists English, Français, العربية; choosing Arabic gives a right-to-left wizard with Arabic buttons and texts.
+- [ ] If the Arabic wizard looks wrong or Inno refuses `Arabic.isl`, tell me the exact error line.
