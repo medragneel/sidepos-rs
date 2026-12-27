@@ -1,451 +1,203 @@
 <!doctype html>
 <html lang="fr" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fb">
-  <meta name="description" content="sidePos — caisse enregistreuse légère, rapide et hors ligne. Le point de vente moderne, construit en Rust pour les commerces algériens.">
-  <title>sidePos — La caisse. Sans le poids.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@knadh/oat@1.1.0/oat.min.css">
-  <style>
-    :root{color-scheme:light;--paper:#f7f8fb;--ink:#171b25;--muted:#687386;--line:#e0e5ee;--blue:#4f8cff;--blue-dark:#3979ef;--panel:#181b22;--white:#fff;--radius:22px;font-family:Manrope,system-ui,sans-serif}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.mono{font-family:"DM Mono",monospace}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
-    .topbar{height:76px;display:flex;align-items:center;border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:28px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-1px}.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center;color:var(--blue);font-size:17px}.nav-links{display:flex;align-items:center;gap:30px;color:#575a60;font-size:13px;font-weight:700}.nav-links a:hover{color:var(--ink)}.nav-right{display:flex;align-items:center;gap:14px}.lang{font:11px "DM Mono",monospace;color:var(--muted);letter-spacing:.08em}.nav-cta,.button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:12px 17px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:10px;transition:transform .2s,background .2s}.nav-cta:hover,.button:hover{transform:translateY(-2px);background:#31343a}.button.blue{background:var(--blue);color:var(--ink);border-color:var(--blue)}.button.blue:hover{background:var(--blue-dark)}.button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.button.ghost:hover{border-color:var(--ink);background:transparent}.arrow{font-size:16px}.menu-toggle{display:none;background:none;border:0;font-size:22px}
-    .hero{padding:84px 0 76px;position:relative;overflow:hidden}.hero-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:58px;align-items:center}.eyebrow{font:11px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.13em;color:#5f6570;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:22px;height:1px;background:var(--blue-dark)}h1{font-size:clamp(54px,7vw,88px);line-height:.99;letter-spacing:-.075em;margin:25px 0 22px;font-weight:800;max-width:600px}h1 em{font-style:normal;color:#4d8eff}.hero-copy{font-size:16px;line-height:1.8;color:#5f6369;max-width:460px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.hero-meta{display:flex;align-items:center;gap:18px;margin-top:34px;color:#6a6e74;font:10px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em}.dot{width:6px;height:6px;border-radius:50%;background:#4d8eff;display:inline-block;margin-right:7px}
-    .visual{position:relative;min-width:0}.visual:before{content:"";position:absolute;inset:9% -8% -8% 12%;background:var(--blue);border-radius:50%;filter:blur(1px);opacity:.7}.window{position:relative;background:#fff;border:1px solid #d7dae0;border-radius:17px;box-shadow:0 28px 80px #1519211f;overflow:hidden;transform:rotate(1.3deg)}.window-top{height:43px;background:#f6f7f9;border-bottom:1px solid #e4e7eb;display:flex;align-items:center;padding:0 15px;gap:6px}.win-dot{width:7px;height:7px;border-radius:50%;background:#ced2d8}.window-title{font:9px "DM Mono",monospace;color:#7d8188;margin:auto;letter-spacing:.08em}.app-body{display:grid;grid-template-columns:54px 1fr;min-height:345px}.app-rail{background:#1f2124;display:flex;align-items:center;flex-direction:column;padding:13px 0;gap:16px}.rail-logo{width:25px;height:25px;background:var(--blue);color:#181b21;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:12px;margin-bottom:14px}.rail-icon{width:17px;height:17px;border:1px solid #676b72;border-radius:5px;opacity:.8}.rail-icon.active{background:var(--blue);border-color:var(--blue)}.app-main{padding:22px 22px 18px;min-width:0}.app-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.app-head strong{font-size:15px;letter-spacing:-.5px}.app-date{font:9px "DM Mono",monospace;color:#888c92}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border:1px solid #e5e8ec;border-radius:9px;padding:11px}.stat small{font:8px "DM Mono",monospace;color:#878a90;text-transform:uppercase}.stat b{display:block;font-size:17px;letter-spacing:-.8px;margin-top:5px}.stat span{font-size:8px;color:#4d8eff}.pos-content{display:grid;grid-template-columns:1.3fr .8fr;gap:10px;margin-top:12px}.products{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.product{border:1px solid #e5e8ec;border-radius:8px;padding:9px;min-height:72px}.product-pic{height:23px;width:25px;border-radius:6px;background:#d8e2f2;margin-bottom:8px}.product:nth-child(2) .product-pic{background:#f2e7d8}.product:nth-child(3) .product-pic{background:#e1e9f0}.product:nth-child(4) .product-pic{background:#f2e4e8}.product b{font-size:9px;display:block}.product small{font:8px "DM Mono",monospace;color:#8e9298}.cart{background:#f5f6f8;border-radius:9px;padding:11px}.cart-head{font-size:9px;font-weight:800;margin-bottom:12px}.cart-line{display:flex;justify-content:space-between;font-size:8px;color:#73777f;margin:9px 0}.cart-total{border-top:1px solid #dcdfe5;padding-top:10px;margin-top:13px;display:flex;justify-content:space-between;font-size:10px;font-weight:800}.pay{margin-top:12px;border-radius:6px;background:#1f2124;color:var(--blue);text-align:center;padding:9px;font-size:8px;font-weight:800;letter-spacing:.06em}.floating-tag{position:absolute;right:-20px;bottom:20px;background:#fff;border:1px solid #dce0e6;border-radius:12px;padding:12px 15px;box-shadow:0 12px 35px #1519211c;display:flex;gap:10px;align-items:center;transform:rotate(-3deg)}.pulse{width:9px;height:9px;border-radius:50%;background:#4d8eff;box-shadow:0 0 0 5px #d8e3f5}.floating-tag b{font-size:10px;display:block}.floating-tag small{font:8px "DM Mono",monospace;color:#888c92}
-    .ticker{background:var(--ink);color:#cfd4dd;padding:16px 0;overflow:hidden}.ticker-inner{display:flex;justify-content:space-between;gap:30px;white-space:nowrap;font:10px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.12em}.ticker strong{color:var(--blue);font-weight:500}
-    section{padding:100px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:42px}.kicker{font:10px "DM Mono",monospace;color:#4d8eff;letter-spacing:.14em;text-transform:uppercase}.section-head h2{font-size:clamp(34px,4.8vw,54px);line-height:1.06;letter-spacing:-.065em;margin:13px 0 0;max-width:570px}.section-head p{max-width:330px;color:#70747a;line-height:1.7;font-size:13px;margin:0}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.feature{border:1px solid var(--line);border-radius:17px;padding:25px;min-height:220px;background:#f4f5f8;transition:transform .2s,border-color .2s}.feature:hover{transform:translateY(-4px);border-color:#4d8eff}.feature-icon{width:37px;height:37px;border:1px solid #d2d8e3;border-radius:11px;display:grid;place-items:center;color:#4d8eff;font-size:17px;margin-bottom:26px}.feature h3{font-size:17px;letter-spacing:-.5px;margin:0 0 9px}.feature p{font-size:12px;line-height:1.7;color:#71757b;margin:0}
-    .speed{background:var(--panel);color:#eff1f5;position:relative;overflow:hidden}.speed:after{content:"";position:absolute;width:450px;height:450px;border:1px solid #3d424c;border-radius:50%;right:-80px;top:20px;box-shadow:0 0 0 55px #ffffff05,0 0 0 110px #ffffff04}.speed-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;position:relative;z-index:1}.speed h2{font-size:clamp(42px,5vw,62px);line-height:1.02;letter-spacing:-.07em;margin:15px 0 20px}.speed h2 span{color:var(--blue)}.speed p{color:#a4a9b2;font-size:14px;line-height:1.8;max-width:430px}.speed-list{display:grid;gap:13px;margin-top:28px}.speed-item{display:flex;align-items:center;gap:12px;color:#dee2e8;font-size:12px}.check{width:20px;height:20px;border-radius:50%;background:#2b3342;color:var(--blue);display:grid;place-items:center;font-size:11px}.terminal{border:1px solid #41454b;border-radius:15px;background:#17181b;padding:22px;box-shadow:0 24px 80px #0005}.terminal-top{display:flex;justify-content:space-between;border-bottom:1px solid #32353b;padding-bottom:15px;margin-bottom:19px;color:#868d98;font:9px "DM Mono",monospace}.terminal-line{display:flex;gap:12px;font:11px "DM Mono",monospace;margin:13px 0;color:#a8aeb8}.terminal-line .prompt{color:var(--blue)}.terminal-line .ok{color:#4d8eff;margin-left:auto}.terminal-foot{border-top:1px solid #32353b;margin-top:22px;padding-top:15px;color:#787e88;font:9px "DM Mono",monospace;display:flex;justify-content:space-between}
-    .workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:step}.step{border-top:1px solid var(--line);padding:19px 10px 0 0}.step:before{counter-increment:step;content:"0" counter(step);font:11px "DM Mono",monospace;color:#4d8eff}.step h3{font-size:15px;margin:22px 0 8px}.step p{font-size:11px;line-height:1.7;color:#747880;margin:0}
-    .local{background:#dfe4ed}.local-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;align-items:center}.local h2{font-size:clamp(38px,5vw,58px);line-height:1.04;letter-spacing:-.07em;margin:14px 0 18px}.local p{font-size:13px;line-height:1.8;color:#636972}.local-card{background:#f4f6f9;border:1px solid #ccd2dd;border-radius:18px;padding:27px}.local-card .arabic{font-size:31px;direction:rtl;text-align:right;font-weight:800;letter-spacing:-1px}.local-card .translation{font:10px "DM Mono",monospace;color:#7f8590;text-align:right;margin-top:8px}.local-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:25px}.pill{border:1px solid #ced4df;border-radius:99px;padding:8px 12px;font:9px "DM Mono",monospace;color:#4f5764}
-    .faq{padding-top:80px}.faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:60px}.faq h2{font-size:42px;letter-spacing:-.06em;margin:12px 0}.faq-intro{color:#73777e;font-size:12px;line-height:1.7}.faq-list details{border-bottom:1px solid var(--line);padding:18px 0}.faq-list summary{font-size:14px;font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px}.faq-list summary:after{content:"+";font:20px "DM Mono",monospace;color:#4d8eff}.faq-list details[open] summary:after{content:"−"}.faq-list details p{font-size:12px;line-height:1.8;color:#70747a;max-width:570px;margin:13px 0 0}
-    .final-cta{padding:15px 0 95px}.cta-panel{background:var(--blue);border-radius:22px;padding:48px 52px;display:flex;justify-content:space-between;align-items:center;gap:30px}.cta-panel h2{font-size:clamp(34px,4vw,49px);letter-spacing:-.07em;line-height:1.04;margin:0 0 10px;max-width:530px}.cta-panel p{font-size:12px;color:#3e4b61;margin:0}.cta-panel .button{background:var(--ink);border-color:var(--ink);white-space:nowrap}
-    footer{border-top:1px solid var(--line);padding:25px 0 35px}.footer-row{display:flex;justify-content:space-between;align-items:center;gap:20px;color:#797d84;font:9px "DM Mono",monospace}.footer-links{display:flex;gap:22px}.footer-links a:hover{color:var(--ink)}
-    @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:54px}.hero-copy{max-width:560px}.visual{max-width:700px;width:100%;margin:0 auto}.speed-grid,.local-grid{grid-template-columns:1fr;gap:42px}.feature-grid{grid-template-columns:repeat(2,1fr)}.section-head{align-items:start;flex-direction:column}.section-head p{max-width:500px}.faq-grid{grid-template-columns:1fr;gap:25px}}
-    @media(max-width:640px){.wrap{width:min(100% - 32px,1160px)}.topbar{height:66px}.nav-links{display:none;position:absolute;top:65px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);padding:18px 24px;z-index:5;flex-direction:column;align-items:flex-start;gap:18px}.nav-links.open{display:flex}.menu-toggle{display:block}.nav-cta{display:none}.hero{padding:64px 0 56px}h1{font-size:58px}.hero-copy{font-size:14px}.hero-meta{flex-wrap:wrap;gap:10px}.app-body{grid-template-columns:42px 1fr;min-height:300px}.app-main{padding:15px 12px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.pos-content{grid-template-columns:1fr}.cart{display:none}.floating-tag{right:-4px;bottom:-15px}.ticker-inner{justify-content:flex-start;gap:35px}.ticker-inner span:nth-child(n+3){display:none}section{padding:72px 0}.feature-grid{grid-template-columns:1fr}.feature{min-height:unset}.speed-grid{gap:30px}.terminal{padding:17px}.terminal-line{font-size:9px}.workflow{grid-template-columns:repeat(2,1fr);row-gap:30px}.local-card{padding:20px}.local-card .arabic{font-size:25px}.cta-panel{padding:30px 24px;align-items:flex-start;flex-direction:column}.footer-row{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
-
-    :root{color-scheme:light;--surface:#fff;--surface-soft:#f0f3f9;--accent:#4f8cff;--accent-soft:#e9f1ff;--shadow:0 28px 80px rgba(28,45,75,.12)}
-    html[data-theme="dark"]{color-scheme:dark;--paper:#0f1115;--ink:#e8eaf0;--muted:#8b93a5;--line:#2a2f3a;--surface:#181b22;--surface-soft:#202531;--accent:#4f8cff;--accent-soft:rgba(79,140,255,.14);--shadow:0 28px 80px rgba(0,0,0,.4)}
-    html[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
-    html[data-theme="dark"] .topbar,html[data-theme="dark"] .nav-links{background:var(--paper);border-color:var(--line)}
-    html[data-theme="dark"] .nav-links,html[data-theme="dark"] .hero-copy,html[data-theme="dark"] .section-head p,html[data-theme="dark"] .feature p,html[data-theme="dark"] .step p,html[data-theme="dark"] .local p,html[data-theme="dark"] .faq-intro,html[data-theme="dark"] .faq-list details p{color:var(--muted)}
-    html[data-theme="dark"] .feature,html[data-theme="dark"] .local-card{background:var(--surface);border-color:var(--line)}
-    html[data-theme="dark"] .local{background:#151a24}
-    html[data-theme="dark"] .local-card .translation,html[data-theme="dark"] .pill{color:#aab5c8}
-    html[data-theme="dark"] .pill{border-color:var(--line)}
-    html[data-theme="dark"] .window{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
-    html[data-theme="dark"] .window-top{background:#202531;border-color:var(--line)}
-    html[data-theme="dark"] .app-main{background:#181b22;color:#e8eaf0}
-    html[data-theme="dark"] .stat,html[data-theme="dark"] .product{background:#1d222c;border-color:#303847}
-    html[data-theme="dark"] .stat small,html[data-theme="dark"] .product small,html[data-theme="dark"] .cart-line{color:#9aa5b8}
-    html[data-theme="dark"] .cart{background:#202531;color:#e8eaf0}
-    html[data-theme="dark"] .cart-total{border-color:#394253}
-    html[data-theme="dark"] .floating-tag{background:#202531;border-color:#394253;color:#e8eaf0}
-    html[data-theme="dark"] .floating-tag small{color:#9aa5b8}
-    html[data-theme="dark"] .ticker{background:#181b22}
-    html[data-theme="dark"] .cta-panel{background:#1b3154;color:#f5f8ff}
-    html[data-theme="dark"] .cta-panel p{color:#c3d6f7}
-    html[data-theme="dark"] .button.ghost{color:var(--ink);border-color:var(--line)}
-    html[data-theme="dark"] .button.ghost:hover{border-color:var(--accent)}
-    html[data-theme="dark"] footer{border-color:var(--line)}
-    html[data-theme="dark"] .nav-cta,html[data-theme="dark"] .button:not(.blue){background:#252c38;border-color:#3b4659;color:#f2f5fb}
-    html[data-theme="dark"] .button.blue{background:var(--accent);border-color:var(--accent);color:#fff}
-    html[data-theme="dark"] .brand-mark,html[data-theme="dark"] .rail-logo{background:var(--accent);color:#fff}
-    html[data-theme="dark"] .speed{background:#181b22}
-    .controls{display:flex;align-items:center;gap:8px}.language-control select{appearance:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 11px;font:10px "DM Mono",monospace;cursor:pointer}.theme-toggle{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:17px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    html[dir="rtl"] body{font-family:"Noto Sans Arabic",Manrope,system-ui,sans-serif}
-    html[dir="rtl"] .hero-grid,html[dir="rtl"] .speed-grid,html[dir="rtl"] .local-grid,html[dir="rtl"] .faq-grid{direction:rtl}
-    html[dir="rtl"] .hero-actions,html[dir="rtl"] .hero-meta,html[dir="rtl"] .ticker-inner,html[dir="rtl"] .workflow,html[dir="rtl"] .feature-grid{direction:rtl}
-    html[dir="rtl"] .eyebrow{flex-direction:row-reverse}
-    html[dir="rtl"] .app-head,html[dir="rtl"] .cart-line,html[dir="rtl"] .cart-total{direction:rtl}
-    html[dir="rtl"] .floating-tag{right:auto;left:-20px}
-    html[dir="rtl"] .cta-panel,html[dir="rtl"] .footer-row{direction:rtl}
-    html[dir="rtl"] .section-head{direction:rtl}
-    @media(max-width:640px){.controls{gap:5px}.language-control select{padding:8px}.theme-toggle{width:33px;height:33px}html[dir="rtl"] .floating-tag{left:-4px}}
-
-
-    /* Authentic sidePos checkout preview */
-    .sp{container-type:inline-size;width:100%;background:#101115;overflow:hidden;border-radius:0 0 12px 12px}
-    .sp-ui{font:calc(100cqw / 110)/1.3 Arial,Helvetica,sans-serif;color:#e8eaf0;text-align:left}
-    .sp-ui *{box-sizing:border-box;margin:0;padding:0}
-    .sp-ui span,.sp-ui b,.sp-ui em,.sp-ui small,.sp-ui i{font-style:normal}
-    .sp-nav{display:flex;align-items:center;gap:.7em;padding:.5em 1.2em;background:#191c23;border-bottom:1px solid #282c37;white-space:nowrap;overflow:hidden}
-    .sp-logo{font-size:1.4em;font-weight:900;background:#e8eaf0;color:#14161c;border-radius:.3em;padding:.25em .2em;letter-spacing:-.08em}
-    .sp-brand{font-size:1.5em;color:#4f8cff;margin-right:.8em!important}
-    .sp-ui .sp-tab{font-size:1.3em;background:#232733;border:1px solid #2b303d;border-radius:.45em;padding:.55em .7em!important;color:#dce1eb}
-    .sp-ui .sp-user{font-size:1.05em;color:#858b99;margin-left:auto}
-    .sp-ui .on{background:#4f8cff!important;border-color:#4f8cff!important;color:#fff!important}
-    .sp-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(25em,34em);gap:1.6em;padding:1.6em;min-height:54em}
-    .sp-panel{background:#191c23;border:1px solid #282c37;border-radius:.9em;padding:1.6em!important;min-width:0}
-    .sp-ui .sp-input{background:#101115;border:1px solid #2b303d;border-radius:.6em;padding:.9em;color:#777d8b;font-size:1.3em;margin-bottom:.7em}
-    .sp-ui .focus{border-color:#4f8cff}
-    .sp-chips,.sp-methods{display:flex;gap:.6em;flex-wrap:wrap}
-    .sp-chips{margin:.6em 0 1em!important}
-    .sp-chips span{font-size:1.2em;background:#232733;border-radius:2em;padding:.5em 1.1em!important;color:#dce1eb}
-    .sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:1em}
-    .sp-item{display:flex;flex-direction:column;gap:.4em;background:#232733;border:1px solid #2b303d;border-radius:.6em;padding:1.2em!important;min-height:9em}
-    .sp-item b{font-size:1.35em}.sp-item em{font-size:1.35em;color:#4f8cff}.sp-item small{font-size:1.15em;color:#959baa}
-    .sp-cart{display:flex;flex-direction:column}.sp-cart h3{font-size:2.2em;color:inherit;margin-bottom:.6em}
-    .sp-line{display:grid;grid-template-columns:minmax(0,1fr) 2.4em 1.6em 2.4em 7em;align-items:center;text-align:center;padding:.6em 0!important;border-bottom:1px solid #282c37;gap:.2em}
-    .sp-line>*{font-size:1.3em}.sp-line>span:first-child{text-align:left}.sp-line i{font-size:1.4em;width:1.6em;line-height:1.6em;background:#232733;border-radius:.35em}.sp-line b{font-weight:400;text-align:right}
-    .sp-total{display:flex;justify-content:space-between;margin:auto 0 .8em!important;padding-top:1em!important}.sp-total>*{font-size:2em}
-    .sp-methods{margin-bottom:1em!important}.sp-methods span{font-size:1.25em;background:#232733;border-radius:.45em;padding:.65em .9em!important;color:#dce1eb}
-    .sp-ui .sp-btn{font-size:1.3em;text-align:center;border-radius:.5em;padding:.8em;background:#232733;margin-top:.4em;color:#e8eaf0}
-    .sp-ui .sp-btn.on{background:#4f8cff}
-    @media(max-width:900px){.sp-nav{overflow-x:auto}.sp-body{grid-template-columns:1fr;min-height:0}.sp-cart{min-height:30em}.sp-ui{font-size:1.1em}}
-    @media(max-width:520px){.sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-item{min-height:7em}.sp-body{padding:1em;gap:1em}.sp-panel{padding:1em!important}.sp-line{grid-template-columns:minmax(0,1fr) 1.8em 1.2em 1.8em 5em}.sp-methods span{font-size:1.05em}}
-      .cta-panel p{color:#0f1b33}
-
-    /* FAQ accordion (overrides Oat) */
-    :root{interpolate-size:allow-keywords}
-    .faq-list{display:grid;gap:10px}
-    .faq-list details,.faq-list details+details{margin:0;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);transition:border-color .25s,box-shadow .25s}
-    .faq-list details:hover{border-color:#4f8cff}
-    .faq-list details[open]{border-color:#4f8cff;box-shadow:0 12px 30px #4f8cff26}
-    .faq-list summary{padding:19px 20px;align-items:center;border:0;background:none}
-    .faq-list summary:hover,.faq-list details[open] summary{background:none;border:0}
-    .faq-list summary:focus-visible{outline:2px solid #4f8cff;outline-offset:-4px;border-radius:14px}
-    .faq-list summary::after,.faq-list details[open] summary::after{content:"";flex:none;width:30px;height:30px;border-radius:50%;mask-image:none;transform:none;background:linear-gradient(currentColor 0 0) center/12px 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 12px no-repeat,#4f8cff26;color:#4f8cff;transition:background-size .25s}
-    .faq-list details[open] summary::after{background:linear-gradient(#fff 0 0) center/12px 2px no-repeat,linear-gradient(#fff 0 0) center/2px 0 no-repeat,#4f8cff}
-    .faq-list details p{margin:0;padding:0 20px 20px;font-size:13px}
-    .faq-list details::details-content{height:0;overflow:hidden;transition:height .3s,content-visibility .3s allow-discrete}
-    .faq-list details[open]::details-content{height:auto}
-    @media(prefers-reduced-motion:reduce){.faq-list details::details-content{transition:none}}
-
-    .cut{text-align:center}.cut h2{font-size:clamp(32px,4.5vw,52px);letter-spacing:-.04em;margin:0 0 12px}
-    .cut-acts,.ask{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin:26px 0}
-    .cut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;max-width:700px;margin:0 auto 14px}
-    .ticket{display:grid;gap:10px;padding:26px;border:2px dashed var(--line);border-radius:14px;background:var(--surface);font-family:"DM Mono",monospace;transition:opacity .25s,border-color .25s}
-    .ticket strong{font-size:34px}.ticket.win{border-color:#4f8cff}.ticket.down{opacity:.6;border-color:#e5484d}
-    .ask{margin:0;flex-direction:column;align-items:center}
-    .shops{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;border:0;padding:0;margin:0}
-    .shops label{position:relative;display:grid;justify-items:center;gap:6px;min-width:104px;margin:0;padding:14px 16px;border-radius:16px;border:2px solid transparent;background:#fff;color:#171b25;font-size:13px;font-weight:800;cursor:pointer;transition:transform .2s,border-color .2s}
-    .shops label:hover{transform:translateY(-3px)}
-    .shops i{font-style:normal;font-size:28px;line-height:1}
-    .shops input{position:absolute;opacity:0;pointer-events:none}
-    .shops label:has(:checked){border-color:#171b25;box-shadow:0 10px 24px #0b142640}
-    .shops label:has(:checked)::after{content:"✓";position:absolute;top:-9px;inset-inline-end:-9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#171b25;color:#fff;font-size:12px}
-    .shops label:has(:focus-visible){outline:3px solid #fff;outline-offset:3px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="sidePos : caisse hors ligne pour les commerces algériens. Ventes, stock, crédit clients, fournisseurs, TVA, étiquettes et rapport Z.">
+<title>sidePos — La caisse. Sans le poids.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&family=DM+Mono:wght@400;500&family=Manrope:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f8fb;--card:#fff;--soft:#eef1f7;--ink:#171b25;--muted:#5f6a7d;--line:#e0e5ee;--blue:#4f8cff;--blue-t:#2563d9}
+html[data-theme=dark]{color-scheme:dark;--bg:#0f1115;--card:#181b22;--soft:#202531;--ink:#e8eaf0;--muted:#98a1b4;--line:#2a2f3a;--blue-t:#7aa8ff}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.7 Manrope,system-ui,sans-serif;overflow-x:hidden}
+html[lang=ar] body{font-family:Cairo,Manrope,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{width:min(1160px,100% - 40px);margin-inline:auto}
+h1,h2,h3{line-height:1.1;letter-spacing:-.045em}html[lang=ar] :is(h1,h2,h3){letter-spacing:0;line-height:1.35}
+h1{font-size:clamp(46px,7vw,86px);margin:18px 0}h1 em{font-style:normal;color:var(--blue)}
+h2{font-size:clamp(30px,4.4vw,50px);margin:8px 0 14px}h3{font-size:19px;margin-bottom:8px;letter-spacing:-.02em}
+section{padding:92px 0}.muted,.card p{color:var(--muted)}
+.kicker{font:500 12px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--blue-t)}
+html[lang=ar] .kicker{font-family:Cairo,sans-serif;letter-spacing:0}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:800 13px Manrope,sans-serif}
+.links{display:flex;gap:26px;font-size:13px;font-weight:700;color:var(--muted)}.links a:hover{color:var(--ink)}
+.ctl{display:flex;gap:8px;align-items:center}
+.ctl select,.ctl button{height:38px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 12px;font-size:12px;font-weight:700}
+#menu{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;padding:13px 22px;font-weight:800;font-size:13px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}.btn.blue{background:var(--blue);border-color:var(--blue);color:#0b1426}.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.hero{padding:72px 0 80px;text-align:center;position:relative}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 55%,#4f8cff40,transparent 70%);pointer-events:none}
+.hero .wrap{position:relative}.hero .lead{max-width:620px;margin:0 auto;font-size:17px;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:28px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.tags span{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font-size:12px;font-weight:700;color:var(--muted)}
+.app{margin-top:52px;text-align:start;background:#101115;color:#e8eaf0;border:1px solid #2b303d;border-radius:18px;overflow:hidden;box-shadow:0 40px 90px #0a102040}
+.bar{display:flex;align-items:center;gap:6px;padding:10px 14px;background:#191c23;border-bottom:1px solid #282c37;overflow-x:auto;white-space:nowrap;font-size:12px;font-weight:700}
+.bar .logo{background:#e8eaf0;color:#14161c;width:26px;height:26px;font-size:11px;flex:none}
+.bar span{padding:4px 10px;border-radius:7px;color:#aab2c2}.bar span.on{background:var(--blue);color:#fff}.bar .off{margin-inline-start:auto;color:#6ee7a8}
+.pos{display:grid;grid-template-columns:1fr 340px;gap:14px;padding:14px}
+.panel{background:#191c23;border:1px solid #282c37;border-radius:12px;padding:16px;min-width:0}
+.hint{font-size:12px;color:#8b93a5;margin-bottom:12px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.item{background:#232733;border:1px solid #2b303d;border-radius:10px;padding:14px;text-align:start;color:#e8eaf0;transition:border-color .2s,transform .1s}
+.item:hover{border-color:var(--blue)}.item:active{transform:scale(.97)}
+.item b,.item em,.item small{display:block}.item em{font-style:normal;color:#7aa8ff;font-weight:800}.item small{color:#8b93a5;font-size:11px}
+.cart{display:flex;flex-direction:column;gap:8px}
+#lines{min-height:104px;font-size:13px}.line,.tot{display:flex;justify-content:space-between;gap:10px}.line{padding:5px 0;border-bottom:1px solid #282c37}
+.tax{font:11px "DM Mono",monospace;color:#8b93a5}.tot{font-size:22px;font-weight:800;margin-top:auto}
+.pays{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pays button,.act{background:#232733;border:1px solid #2b303d;border-radius:8px;padding:8px 4px;font-size:11px;font-weight:700;color:#e8eaf0}
+.pays button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.act{background:var(--blue);border-color:var(--blue);padding:12px;font-size:13px;color:#fff}.act:disabled{opacity:.45;cursor:default}
+#done{font-size:12px;color:#6ee7a8;min-height:20px;text-align:center}
+.demo-note{font-size:12px;color:var(--muted);margin-top:10px}
+.strip{background:#171b25;color:#cfd4dd;padding:15px 0;font-size:12px;font-weight:700}.strip .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 28px}
+.center{text-align:center}.center>p{max-width:560px;margin-inline:auto}
+.tickets{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:640px;margin:22px auto 10px}
+.ticket{border:2px dashed var(--line);background:var(--card);border-radius:14px;padding:22px;display:grid;gap:6px;transition:.25s}.ticket strong{font-size:32px}
+.ticket.win{border-color:var(--blue)}.ticket.down{border-color:#e5484d;opacity:.65}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:36px}
+.card{grid-column:span 2;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--blue);transform:translateY(-3px)}.card.wide{grid-column:span 3}.card p{font-size:13.5px}
+.card i{font-style:normal;font-size:26px;display:block;margin-bottom:18px;line-height:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.chips span{font:11px "DM Mono",monospace;background:var(--soft);border-radius:99px;padding:5px 11px}
+.dark{background:#141821;color:#eef1f6}.dark .muted{color:#a4adbf}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.receipt{background:#fff;color:#171b25;border-radius:6px;padding:26px;max-width:320px;width:100%;margin-inline:auto;font:13px/1.9 "DM Mono",Cairo,monospace;transform:rotate(1.5deg);box-shadow:0 30px 70px #0008}
+.receipt div{display:flex;justify-content:space-between;gap:12px}.receipt hr{border:0;border-top:1px dashed #9aa;margin:8px 0}.receipt h3{text-align:center}
+.checks{list-style:none;margin-top:22px;display:grid;gap:9px}.checks li:before{content:"✓";color:var(--blue);font-weight:800;margin-inline-end:10px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px;counter-reset:s}
+.four article{border-top:2px solid var(--line);padding-top:16px;counter-increment:s}.four article:before{content:"0" counter(s);font:500 12px "DM Mono",monospace;color:var(--blue-t)}
+.four p{font-size:13px;color:var(--muted)}
+.os{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px}.os .card{grid-column:auto;text-align:start}
+.faq{max-width:760px}details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px}details[open]{border-color:var(--blue)}
+summary{cursor:pointer;padding:17px 20px;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:16px}summary:after{content:"+";color:var(--blue);font-size:20px;line-height:1.2}details[open] summary:after{content:"−"}
+details p{padding:0 20px 18px;color:var(--muted);font-size:14px}
+.cta{background:var(--blue);color:#0b1426;border-radius:26px;padding:56px 24px;text-align:center}
+fieldset{border:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px 0}
+fieldset label{background:#fff;color:#171b25;border:2px solid transparent;border-radius:14px;padding:12px 20px;font-weight:800;font-size:13px;cursor:pointer;min-width:130px}
+fieldset label:has(:checked){border-color:#171b25;box-shadow:0 10px 22px #0b142640}fieldset label:has(:focus-visible){outline:3px solid #fff}
+fieldset input{position:absolute;opacity:0}
+footer{padding:28px 0;font-size:12px;color:var(--muted)}footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.js .rv{opacity:0;transform:translateY(18px)}.rv{transition:opacity .6s,transform .6s}.js .rv.in{opacity:1;transform:none}
+@media(max-width:900px){.links{display:none;position:absolute;top:68px;inset-inline:0;background:var(--bg);border-bottom:1px solid var(--line);padding:18px 24px;flex-direction:column}.links.open{display:flex}#menu{display:block}
+.pos,.two{grid-template-columns:1fr}.card,.card.wide{grid-column:span 3}.four{grid-template-columns:1fr 1fr}.os{grid-template-columns:1fr}.nav .btn{display:none}}
+@media(max-width:600px){section{padding:64px 0}.card,.card.wide{grid-column:span 6}.tickets,.four{grid-template-columns:1fr}.items{grid-template-columns:1fr 1fr}.nav .brand b{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.js .rv{opacity:1;transform:none}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap nav">
-      <a class="brand" href="#" aria-label="sidePos accueil"><span class="brand-mark">s.</span>sidePos</a>
-      <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
-        <a href="#features">Fonctionnalités</a><a href="#performance">Pourquoi sidePos</a><a href="#workflow">Au quotidien</a><a href="#faq">FAQ</a>
-      </nav>
-      <div class="nav-right"><div class="controls"><label class="language-control"><span class="sr-only">Language</span><select id="languageSelect" aria-label="Select language"><option value="fr">FR</option><option value="ar">عربي</option><option value="en">EN</option></select></label><button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button></div><a class="nav-cta" href="#demo">Demander une démo <span class="arrow">↗</span></a><button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button></div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div>
-          <div class="eyebrow">Point de vente · Nouvelle génération</div>
-          <h1>La caisse.<br>Sans le <em>poids.</em></h1>
-          <p class="hero-copy">Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.</p>
-          <div class="hero-actions"><a class="button blue" href="#demo">Demander une démo <span class="arrow">↗</span></a><a class="button ghost" href="#features">Voir les fonctionnalités <span class="arrow">↓</span></a></div>
-          <div class="hero-meta"><span><i class="dot"></i>Hors ligne par défaut</span><span>Rust inside</span><span>Conçu pour les commerces</span></div>
-        </div>
-        <div class="visual" aria-label="Aperçu illustratif de l'interface sidePos">
-          <div class="window">
-            <div class="window-top"><i class="win-dot"></i><i class="win-dot"></i><i class="win-dot"></i><span class="window-title">SIDEPOS / CAISSE</span><span class="mono" style="font-size:8px;color:#848991">● LOCAL</span></div>
-
-<div class="sp">
-  <div class="sp-ui">
-    <header class="sp-nav">
-      <span class="sp-logo">SP</span><strong class="sp-brand">sidePos</strong>
-      <span class="sp-tab on" data-ui="checkout">Checkout</span><span class="sp-tab" data-ui="products">Products</span><span class="sp-tab" data-ui="history">History</span><span class="sp-tab" data-ui="customers">Customers</span><span class="sp-tab" data-ui="purchasing">Purchasing</span><span class="sp-tab" data-ui="reports">Reports</span><span class="sp-tab" data-ui="settings">Settings</span><span class="sp-tab" data-ui="users">Users</span><span class="sp-tab" data-ui="audit">Audit</span>
-      <span class="sp-user">zen (owner) • offline</span><span class="sp-tab" data-ui="logout">Log out</span>
-    </header>
-
-    <div class="sp-body">
-      <section class="sp-panel">
-        <div class="sp-input focus" data-ui="scan">Scan barcode / SKU and press Enter</div>
-        <div class="sp-input" data-ui="search">Search products…</div>
-        <div class="sp-chips"><span class="on" data-ui="all">All</span><span data-ui="grocery">Épicerie</span><span data-ui="other">Other</span></div>
-        <div class="sp-grid">
-          <div class="sp-item"><b>Café moulu</b><em>450.00</em><small data-ui="stock18">stock 18</small></div>
-          <div class="sp-item"><b>Lait entier</b><em>140.00</em><small data-ui="stock42">stock 42</small></div>
-          <div class="sp-item"><b>Huile 1L</b><em>780.00</em><small data-ui="stock7">stock 7</small></div>
-          <div class="sp-item"><b>Sucre 1kg</b><em>120.00</em><small data-ui="stock25">stock 25</small></div>
-        </div>
-      </section>
-
-      <aside class="sp-panel sp-cart">
-        <h3 data-ui="cart">Cart</h3>
-        <div class="sp-line"><span>Café moulu</span><i>−</i><span>1</span><i>+</i><b>450.00</b></div>
-        <div class="sp-line"><span>Lait entier</span><i>−</i><span>2</span><i>+</i><b>280.00</b></div>
-        <div class="sp-line"><span>Sucre 1kg</span><i>−</i><span>1</span><i>+</i><b>120.00</b></div>
-        <div class="sp-total"><span data-ui="total">Total</span><b>850.00 DA</b></div>
-        <div class="sp-methods"><span class="on" data-ui="cash">Cash</span><span data-ui="card">Card</span><span data-ui="split">Split</span><span data-ui="account">On account</span></div>
-        <div class="sp-input" data-ui="received">Cash received (blank = exact)</div>
-        <div class="sp-btn on" data-ui="charge">Charge 850.00 DA</div>
-        <div class="sp-btn" data-ui="clear">Clear</div>
-      </aside>
-    </div>
-  </div>
+<header><div class="wrap nav">
+<a class="brand" href="#"><span class="logo">SP</span><b>sidePos</b></a>
+<nav class="links" id="links"><a href="#features" data-t="n_features">Fonctionnalités</a><a href="#local" data-t="n_local">Pour ici</a><a href="#systems" data-t="n_systems">Systèmes</a><a href="#faq" data-t="n_faq">FAQ</a></nav>
+<div class="ctl"><select id="lang" aria-label="Language"><option value="fr">FR</option><option value="ar">عربي</option><option value="en">EN</option></select>
+<button id="theme" type="button" aria-label="Theme">◐</button><button id="menu" type="button" aria-label="Menu" aria-expanded="false">☰</button><a class="btn " href="#demo" data-t="demo">Demander une démo</a></div>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<p class="kicker" data-t="eye">Point de vente pour les commerces algériens</p>
+<h1><span data-t="h1a">La caisse.</span><br><span data-t="h1b">Sans le</span> <em data-t="h1c">poids.</em></h1>
+<p class="lead" data-t="lead">Ventes, stock, crédit clients, fournisseurs et TVA dans une seule application rapide, qui travaille sur votre ordinateur, même sans internet.</p>
+<div class="row"><a class="btn blue" href="#demo" data-t="demo">Demander une démo</a><a class="btn ghost" href="#features" data-t="see">Voir les fonctionnalités</a></div>
+<div class="tags"><span  data-t="g1">100 % hors ligne</span><span  data-t="g2">Français · العربية · English</span><span  data-t="g3">Construit en Rust</span></div>
+<div class="app">
+<div class="bar"><span class="logo">SP</span><span class=on data-t="tab0">Caisse</span><span  data-t="tab1">Produits</span><span  data-t="tab2">Historique</span><span  data-t="tab3">Clients</span><span  data-t="tab4">Achats</span><span  data-t="tab5">Rapports</span><span  data-t="tab6">Paramètres</span><span class="off" data-t="offl">● hors ligne</span></div>
+<div class="pos"><div class="panel"><p class="hint" data-t="try">Essayez : touchez un produit pour l’ajouter au panier.</p><div class="items" id="items"></div></div>
+<div class="panel cart"><h3 data-t="cart">Panier</h3><div id="lines" aria-live="polite"></div><div class="tax" id="tax"></div>
+<div class="tot"><span data-t="total">Total</span><b id="total"></b></div><div class="pays"><button type="button" data-pay="0" aria-pressed="true" data-t="pay0">Espèces</button><button type="button" data-pay="1" aria-pressed="false" data-t="pay1">Carte</button><button type="button" data-pay="2" aria-pressed="false" data-t="pay2">Mixte</button><button type="button" data-pay="3" aria-pressed="false" data-t="pay3">À crédit</button></div>
+<button class="act" id="charge" type="button"></button><button class="act" id="clear" type="button" style="background:#232733;border-color:#2b303d" data-t="clear">Vider</button><p id="done" role="status"></p></div></div>
 </div>
-          </div>
-          <div class="floating-tag"><i class="pulse"></i><div><b>Vos données restent locales</b><small>SQLITE · OFFLINE FIRST</small></div></div>
-        </div>
-      </div>
-    </section>
+<p class="demo-note" data-t="dn">Démonstration simplifiée. Produits, prix et taux de TVA sont des exemples.</p>
+</div></section>
 
-    <div class="ticker"><div class="wrap ticker-inner"><span><strong>01 /</strong> Construit en Rust</span><span><strong>02 /</strong> SQLite local</span><span><strong>03 /</strong> Pas de connexion requise</span><span><strong>04 /</strong> Paiements en DA</span></div></div>
+<div class="strip"><div class="wrap"><span  data-t="t1">Pas d’abonnement cloud obligatoire</span><span  data-t="t2">Base SQLite locale</span><span  data-t="t3">Prix en dinars</span><span  data-t="t4">Arabe de droite à gauche</span></div></div>
 
-    <section id="outage">
-      <div class="wrap cut">
-        <h2 data-c="h"></h2><p data-c="p"></p>
-        <div class="cut-acts"><label><input type="checkbox" role="switch" id="net"> <span data-c="sw"></span></label><button class="button" id="sell" type="button" data-c="sell"></button></div>
-        <div class="cut-grid" aria-live="polite">
-          <div class="ticket" id="tOnline"><b data-c="online"></b><strong id="vOnline"></strong><span id="mOnline"></span></div>
-          <div class="ticket win"><b>sidePos</b><strong id="vLocal"></strong><span data-c="ok"></span></div>
-        </div>
-        <small data-c="note"></small>
-      </div>
-    </section>
+<section><div class="wrap center rv">
+<h2  data-t="cuth">Coupez internet. Continuez à vendre.</h2>
+<p class="muted" data-t="cutp">Faites le test : coupez la connexion, puis servez un client.</p>
+<div class="row"><label class="btn ghost"><input type="checkbox" role="switch" id="net"> <span data-t="sw">Couper internet</span></label><button class="btn" id="sell" type="button" data-t="cust">Un client arrive</button></div>
+<div class="tickets" aria-live="polite"><div class="ticket" id="tOn"><b  data-t="onl">Caisse 100 % en ligne</b><strong id="vOn"></strong><span id="mOn"></span></div><div class="ticket win"><b>sidePos</b><strong id="vLo"></strong><span  data-t="ok">Vente encaissée</span></div></div>
+<small class="muted" data-t="note">Simulation illustrative, 450 DA par client.</small>
+</div></section>
 
-    <section id="features">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">Tout ce qu'il faut. Rien de superflu.</div><h2>Le quotidien du commerce, bien maîtrisé.</h2></div><p>De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.</p></div>
-        <div class="feature-grid">
-          <article class="feature"><div class="feature-icon">⌁</div><h3>Encaissement fluide</h3><p>Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.</p></article>
-          <article class="feature"><div class="feature-icon">▦</div><h3>Produits & stock</h3><p>Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.</p></article>
-          <article class="feature"><div class="feature-icon">◷</div><h3>Historique & remboursements</h3><p>Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.</p></article>
-          <article class="feature"><div class="feature-icon">↗</div><h3>Rapports utiles</h3><p>Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.</p></article>
-          <article class="feature"><div class="feature-icon">♧</div><h3>Équipe & sessions</h3><p>Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.</p></article>
-          <article class="feature"><div class="feature-icon">⤓</div><h3>Sauvegardes locales</h3><p>Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.</p></article>
-        </div>
-      </div>
-    </section>
+<section id="features"><div class="wrap">
+<p class="kicker" data-t="fk">Tout le commerce, au même endroit</p>
+<h2  data-t="fh">Bien plus qu’un tiroir-caisse.</h2>
+<div class="bento"><article class="card rv wide"><i aria-hidden="true">🧾</i><h3  data-t="f1h">Encaissement rapide</h3><p  data-t="f1p">Scan du code-barres, recherche, catégories et remises autorisées. Paiement en espèces, carte, mixte ou à crédit.</p></article><article class="card rv wide"><i aria-hidden="true">📒</i><h3  data-t="f2h">Le carnet de crédit, en mieux</h3><p  data-t="f2p">Fiches clients, plafond de crédit, encaissement des dettes et rapport « Qui me doit combien ». Chaque mouvement est conservé.</p></article><article class="card rv"><i aria-hidden="true">📦</i><h3  data-t="f3h">Stock & inventaire</h3><p  data-t="f3p">Alertes de stock faible, comptage physique avec écarts exportables, marques, poids et actions en masse.</p></article><article class="card rv"><i aria-hidden="true">🚚</i><h3  data-t="f4h">Fournisseurs & achats</h3><p  data-t="f4p">Bons de commande, réception qui met à jour le stock, dettes fournisseurs et suggestions de réapprovisionnement.</p></article><article class="card rv"><i aria-hidden="true">🏷️</i><h3  data-t="f5h">Étiquettes de prix</h3><p  data-t="f5p">Étiquettes PDF avec code-barres Code 128, en planche A4 ou en rouleau, au nom de votre magasin.</p></article><article class="card rv"><i aria-hidden="true">🌙</i><h3  data-t="f6h">Clôture & rapport Z</h3><p  data-t="f6p">Sessions de caisse, écarts d’espèces, lecture X en cours de journée et rapport Z à la fermeture.</p></article><article class="card rv"><i aria-hidden="true">📊</i><h3  data-t="f7h">Rapports & TVA</h3><p  data-t="f7p">Ventes, marges, catégories et récapitulatif TVA 19 % / 9 % / 0 %. Export CSV pour votre comptable.</p></article><article class="card rv"><i aria-hidden="true">🔐</i><h3  data-t="f8h">Équipe sous contrôle</h3><p  data-t="f8p">Rôles, code PIN par employé, remboursements partiels et journal d’audit réservé au propriétaire.</p></article><article class="card rv wide"><i aria-hidden="true">💾</i><h3  data-t="f9h">Vos données, vos sauvegardes</h3><p  data-t="f9p">Sauvegarde en un clic, restauration depuis l’application et import/export du catalogue en CSV.</p><div class=chips><span dir="auto">CSV</span><span dir="auto">SQLite</span><span dir="auto">OFFLINE</span></div></article><article class="card rv wide"><i aria-hidden="true">🖨️</i><h3  data-t="f10h">Tickets & tiroir-caisse</h3><p  data-t="f10p">Tickets ESC/POS en 58 ou 80 mm, en français, arabe ou anglais, avec ouverture du tiroir-caisse en option.</p><div class=chips><span dir="auto">58 mm</span><span dir="auto">80 mm</span><span dir="auto">ESC/POS</span></div></article></div></div></section>
 
-    <section class="speed" id="performance">
-      <div class="wrap speed-grid">
-        <div>
-          <div class="kicker" style="color:var(--blue)">Léger par conception</div>
-          <h2>La vitesse n'est pas une option.<br><span>C'est la base.</span></h2>
-          <p>sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.</p>
-          <div class="speed-list"><div class="speed-item"><span class="check">✓</span> Architecture locale, pensée offline-first</div><div class="speed-item"><span class="check">✓</span> Transactions de vente atomiques</div><div class="speed-item"><span class="check">✓</span> Pas de dépendance à une connexion internet</div><div class="speed-item"><span class="check">✓</span> Code optimisé pour une distribution légère</div></div>
-        </div>
-        <div class="terminal" aria-label="Schéma illustratif du fonctionnement local">
-          <div class="terminal-top"><span>SIDEPOS / SYSTEM STATUS</span><span>LOCAL MACHINE</span></div>
-          <div class="terminal-line"><span class="prompt">›</span><span>app.start()</span><span class="ok">READY</span></div>
-          <div class="terminal-line"><span class="prompt">›</span><span>database.connect("sidepos.db")</span><span class="ok">OK</span></div>
-          <div class="terminal-line"><span class="prompt">›</span><span>network.required</span><span class="ok">FALSE</span></div>
-          <div class="terminal-line"><span class="prompt">›</span><span>checkout.transaction()</span><span class="ok">ATOMIC</span></div>
-          <div class="terminal-line"><span class="prompt">›</span><span>data.location</span><span class="ok">YOUR DEVICE</span></div>
-          <div class="terminal-foot"><span>RUST + SQLITE</span><span>● ALL SYSTEMS LOCAL</span></div>
-        </div>
-      </div>
-    </section>
+<section class="dark" id="local"><div class="wrap two"><div class="rv">
+<p class="kicker" data-t="lk">Pensé pour ici</p>
+<h2  data-t="lh">Il parle comme vous et vos clients.</h2>
+<p class="muted" data-t="lp">Changez la langue de l’interface et des tickets. Essayez le sélecteur en haut de cette page.</p>
+<ul class="checks"><li  data-t="l1">Interface en français, arabe et anglais</li><li  data-t="l2">Prix TTC avec détail HT et TVA sur le ticket</li><li  data-t="l3">CSV compatible avec Excel en français</li><li  data-t="l4">Gestion du crédit client</li></ul></div>
+<div class="receipt rv"><h3 data-t="rs">Votre magasin</h3><hr><div><span>Café moulu ×1</span><span>450.00</span></div><div><span>Lait entier ×2</span><span>280.00</span></div><hr><div><b data-t="rt">Total TTC</b><b>730.00</b></div><div><span data-t="rh">dont TVA 19 %</span><span>71.85</span></div><hr><div style="justify-content:center" data-t="rth">Merci de votre visite</div></div></div></section>
 
-    <section id="workflow">
-      <div class="wrap">
-        <div class="section-head"><div><div class="kicker">Simple comme votre métier</div><h2>Du premier article au ticket.</h2></div><p>Un flux de travail direct, sans étapes inutiles.</p></div>
-        <div class="workflow">
-          <article class="step"><h3>Ajoutez vos produits</h3><p>Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.</p></article>
-          <article class="step"><h3>Ouvrez la caisse</h3><p>Connectez-vous avec votre profil et démarrez votre session de vente.</p></article>
-          <article class="step"><h3>Encaissez</h3><p>Ajoutez les articles, appliquez une remise autorisée et choisissez le paiement.</p></article>
-          <article class="step"><h3>Suivez l'activité</h3><p>Consultez les ventes, les rapports et gardez une sauvegarde à portée de main.</p></article>
-        </div>
-      </div>
-    </section>
+<section><div class="wrap"><p class="kicker" data-t="wk">Au quotidien</p><h2  data-t="wh">De l’ouverture à la clôture.</h2><div class="four"><article class="rv"><h3  data-t="s0h">Ajoutez vos produits</h3><p  data-t="s0p">Importez un CSV ou saisissez vos articles.</p></article><article class="rv"><h3  data-t="s1h">Ouvrez la caisse</h3><p  data-t="s1p">Code PIN, fond de caisse, c’est parti.</p></article><article class="rv"><h3  data-t="s2h">Encaissez</h3><p  data-t="s2p">Scannez, choisissez le paiement, imprimez.</p></article><article class="rv"><h3  data-t="s3h">Clôturez</h3><p  data-t="s3p">Comptez la caisse et sortez le rapport Z.</p></article></div></div></section>
 
-    <section class="local">
-      <div class="wrap local-grid">
-        <div><div class="kicker">Pensé pour ici</div><h2>Le commerce local mérite un outil moderne.</h2><p>Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.</p><a class="button" href="#demo">Demander une démo <span class="arrow">↗</span></a></div>
-        <div class="local-card"><div class="arabic">بيع، احسب، وتابع خدمتك. بكل بساطة.</div><div class="translation">Vendez, encaissez et suivez votre activité. Tout simplement.</div><div class="local-pills"><span class="pill">DA / DZD</span><span class="pill">TVA 19% / 9%</span><span class="pill">EXPORT CSV</span><span class="pill">OFFLINE FIRST</span><span class="pill">SAUVEGARDE LOCALE</span></div></div>
-      </div>
-    </section>
+<section id="systems" style="padding-top:0"><div class="wrap"><p class="kicker" data-t="ok2">Sur votre ordinateur</p><h2  data-t="oh">Où installer sidePos ?</h2><div class="os"><article class="card rv"><h3 dir="ltr">Windows</h3><p  data-t="os0">Testé et fonctionnel. Installateur en cours de validation.</p></article><article class="card rv"><h3 dir="ltr">Linux</h3><p  data-t="os1">Utilisé sur Arch Linux. Paquet .deb disponible.</p></article><article class="card rv"><h3 dir="ltr">macOS</h3><p  data-t="os2">Version en préparation, pas encore validée sur machine.</p></article></div></div></section>
 
-    <section class="faq" id="faq">
-      <div class="wrap faq-grid">
-        <div><div class="kicker">Questions fréquentes</div><h2>Avant de commencer.</h2><p class="faq-intro">Les réponses essentielles pour comprendre comment sidePos fonctionne.</p></div>
-        <div class="faq-list">
-          <details name="faq" open><summary>Est-ce que sidePos fonctionne sans internet ?</summary><p>Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.</p></details>
-          <details name="faq"><summary>Où sont stockées mes données ?</summary><p>Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.</p></details>
-          <details name="faq"><summary>Quels moyens de paiement sont pris en charge ?</summary><p>Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.</p></details>
-          <details name="faq"><summary>Est-ce adapté à une petite boutique ?</summary><p>sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Demandez une démo pour le vérifier avec vos produits.</p></details>
-          <details name="faq"><summary>Sur quels systèmes peut-il fonctionner ?</summary><p>Le projet vise les environnements desktop Linux, Windows et macOS. Contactez-nous pour l'installation sur votre ordinateur.</p></details>
-        </div>
-      </div>
-    </section>
+<section id="faq" style="padding-top:0"><div class="wrap faq"><h2  data-t="qh">Avant de commencer.</h2><details name="q" open><summary  data-t="q0">Fonctionne-t-il sans internet ?</summary><p  data-t="a0">Oui. Les ventes et les données sont enregistrées sur votre ordinateur. Aucune connexion n’est nécessaire pour encaisser.</p></details><details name="q" ><summary  data-t="q1">Mon imprimante et mon tiroir sont-ils compatibles ?</summary><p  data-t="a1">sidePos parle ESC/POS, le langage de nombreuses imprimantes thermiques. La compatibilité dépend du modèle : testons le vôtre pendant la démo.</p></details><details name="q" ><summary  data-t="q2">Le paiement par carte est-il relié au terminal ?</summary><p  data-t="a2">Non. sidePos enregistre le paiement par carte ; la transaction se fait sur votre terminal habituel.</p></details><details name="q" ><summary  data-t="q3">Que faire si j’oublie le PIN propriétaire ?</summary><p  data-t="a3">Un code de récupération à usage unique permet de le réinitialiser. Conservez-le en lieu sûr.</p></details><details name="q" ><summary  data-t="q4">Puis-je changer d’ordinateur ?</summary><p  data-t="a4">Oui : faites une sauvegarde sur l’ancien, puis restaurez-la sur le nouveau.</p></details></div></section>
 
-    <section class="final-cta">
-      <div class="wrap"><div class="cta-panel"><div><h2>Moins d'attente. Plus de commerce.</h2><p>Testez sidePos avec vos propres produits.</p></div><div id="demo" class="ask"><fieldset id="shop" class="shops"><label><input type="radio" name="shop" value="0" checked><i aria-hidden="true">🛒</i><span></span></label><label><input type="radio" name="shop" value="1"><i aria-hidden="true">🛍️</i><span></span></label><label><input type="radio" name="shop" value="2"><i aria-hidden="true">☕</i><span></span></label></fieldset><a class="button" id="wa" target="_blank" rel="noopener" data-c="wa"></a></div></div></div>
-    </section>
-  </main>
-
-  <footer><div class="wrap footer-row"><a class="brand" href="#"><span class="brand-mark">s.</span>sidePos</a><span>© 2026 SIDEPOS · RUST + SQLITE</span><div class="footer-links"><a href="#faq">FAQ</a></div></div></footer>
-  <script>
-    const toggle = document.getElementById('menuToggle');
-    const links = document.getElementById('navLinks');
-    toggle?.addEventListener('click', () => {
-      const open = links.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '×' : '☰';
-    });
-    links?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
-      links.classList.remove('open');
-      toggle?.setAttribute('aria-expanded', 'false');
-      if (toggle) toggle.textContent = '☰';
-    }));
-
-    const translations = {
-      en: {
-        "Fonctionnalités":"Features","Pourquoi sidePos":"Why sidePos","Au quotidien":"Everyday workflow","FAQ":"FAQ",
-        "Découvrir sidePos":"Request a demo","Demander une démo":"Request a demo","Point de vente · Nouvelle génération":"Point of sale · Next generation",
-        "La caisse.":"The checkout.","Sans le ":"Without the ","poids.":"weight.",
-        "Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.":"A modern, fast and easy-to-use point of sale. Built with Rust, designed to work offline and keep your data where it belongs: with you.",
-        "Explorer sidePos":"Explore sidePos","Voir les fonctionnalités":"Explore features","Hors ligne par défaut":"Offline by default","Conçu pour les commerces":"Built for businesses",
-        "Vue d'ensemble":"Overview","AUJOURD'HUI · 27 DÉC":"TODAY · 27 DEC","Ventes du jour":"Today's sales","↑ Activité du jour":"↑ Today's activity","Transactions":"Transactions","Tickets validés":"Completed sales","Stock faible":"Low stock","À réapprovisionner":"Restock needed","Panier · 03 articles":"Cart · 03 items","ENCAISSER →":"CHECKOUT →","Vos données restent locales":"Your data stays local",
-        "Construit en Rust":"Built with Rust","SQLite local":"Local SQLite","Pas de connexion requise":"No internet required","Paiements en DA":"Payments in DZD",
-        "Tout ce qu'il faut. Rien de superflu.":"Everything you need. Nothing you don't.","Le quotidien du commerce, bien maîtrisé.":"Everyday retail, made simple.","De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.":"From checkout to stock tracking, sidePos brings essential tools together in one clear interface.",
-        "Encaissement fluide":"Fast checkout","Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.":"Find products, build a cart and accept cash, card or split payments.",
-        "Produits & stock":"Products & inventory","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.":"Manage SKUs, barcodes, categories, prices, costs and low-stock thresholds.",
-        "Historique & remboursements":"History & refunds","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.":"Find sales, review receipts and process partial or full refunds.",
-        "Rapports utiles":"Useful reports","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.":"Track revenue, margins, category sales, VAT and daily performance.",
-        "Équipe & sessions":"Team & shifts","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.":"Manage roles, access and cashier shifts with cash difference tracking.",
-        "Sauvegardes locales":"Local backups","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.":"Create and restore verified backups. Your data doesn't depend on the cloud.",
-        "Léger par conception":"Lightweight by design","La vitesse n'est pas une option.":"Speed isn't optional.","C'est la base.":"It's the foundation.",
-        "sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.":"sidePos is built with Rust and a local SQLite database. No remote server to wait for: your checkout runs directly on your computer.",
-        "Architecture locale, pensée offline-first":"Local, offline-first architecture","Transactions de vente atomiques":"Atomic sales transactions","Pas de dépendance à une connexion internet":"No internet connection required","Code optimisé pour une distribution légère":"Designed for a lightweight footprint",
-        "Simple comme votre métier":"As simple as your work","Du premier article au ticket.":"From first item to receipt.","Un flux de travail direct, sans étapes inutiles.":"A straightforward workflow, without unnecessary steps.",
-        "Ajoutez vos produits":"Add your products","Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.":"Import your CSV catalogue or add products, prices and quantities.",
-        "Ouvrez la caisse":"Open the register","Connectez-vous avec votre profil et démarrez votre session de vente.":"Sign in with your profile and start your sales shift.",
-        "Encaissez":"Make a sale","Ajoutez les articles, appliquez une remise autorisée et choisissez le paiement.":"Add items, apply an allowed discount and choose a payment method.",
-        "Suivez l'activité":"Track activity","Consultez les ventes, les rapports et gardez une sauvegarde à portée de main.":"Review sales and reports, and keep a backup close at hand.",
-        "Pensé pour ici":"Made for local businesses","Le commerce local mérite un outil moderne.":"Local businesses deserve modern tools.","Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.":"A register built for everyday business: prices in dinars, CSV exports compatible with French Excel, VAT support and offline operation.",
-        "Demander une démo":"Request a demo","Vendez, encaissez et suivez votre activité. Tout simplement.":"Sell, check out and keep track of your business. Simply.",
-        "Questions fréquentes":"Frequently asked questions","Avant de commencer.":"Before you begin.","Les réponses essentielles pour comprendre comment sidePos fonctionne.":"The essentials to understand how sidePos works.",
-        "Est-ce que sidePos fonctionne sans internet ?":"Does sidePos work without internet?","Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.":"Yes. sidePos is designed offline-first. Sales and data are stored locally in an SQLite database on your computer. No internet connection is needed to check out.",
-        "Où sont stockées mes données ?":"Where is my data stored?","Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.":"On your device, in sidePos's local database. You can create verified backups and restore them from settings.",
-        "Quels moyens de paiement sont pris en charge ?":"Which payment methods are supported?","Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.":"Cash, card and split payments. The default currency is the Algerian dinar (DZD), and it can be changed in settings.",
-        "Est-ce adapté à une petite boutique ?":"Is it suitable for a small shop?","sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Demandez une démo pour le vérifier avec vos produits.":"sidePos includes essential point-of-sale features: products, inventory, checkout, history, reports, users and backups. Ask for a demo to check it with your own products.",
-        "Sur quels systèmes peut-il fonctionner ?":"Which operating systems does it support?","Le projet vise les environnements desktop Linux, Windows et macOS. Contactez-nous pour l'installation sur votre ordinateur.":"The project targets Linux, Windows and macOS desktop environments. Contact us to install it on your computer.",
-        "Moins d'attente. Plus de commerce.":"Less waiting. More business.","Testez sidePos avec vos propres produits.":"Try sidePos with your own products."
-      },
-      ar: {
-        "Fonctionnalités":"المميزات","Pourquoi sidePos":"لماذا sidePos؟","Au quotidien":"في عملك اليومي","FAQ":"الأسئلة الشائعة",
-        "Découvrir sidePos":"اطلب تجربة","Demander une démo":"اطلب تجربة","Point de vente · Nouvelle génération":"نظام نقاط البيع · جيل جديد",
-        "La caisse.":"نقطة البيع.","Sans le ":"بلا ","poids.":"تعقيد.",
-        "Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.":"نظام بيع حديث وسريع وسهل الاستخدام، مبني بلغة Rust ليعمل دون إنترنت ويحفظ بياناتك على جهازك.",
-        "Explorer sidePos":"جرّب sidePos","Voir les fonctionnalités":"اكتشف المميزات","Hors ligne par défaut":"يعمل دون إنترنت","Conçu pour les commerces":"مصمم للتجار",
-        "Vue d'ensemble":"نظرة عامة","AUJOURD'HUI · 27 DÉC":"اليوم · 27 ديسمبر","Ventes du jour":"مبيعات اليوم","↑ Activité du jour":"↑ نشاط اليوم","Transactions":"العمليات","Tickets validés":"عمليات مكتملة","Stock faible":"مخزون منخفض","À réapprovisionner":"يحتاج إلى إعادة التموين","Panier · 03 articles":"السلة · 3 منتجات","ENCAISSER →":"إتمام البيع →","Vos données restent locales":"بياناتك تبقى على جهازك",
-        "Construit en Rust":"مبني بلغة Rust","SQLite local":"قاعدة SQLite محلية","Pas de connexion requise":"لا يحتاج إلى الإنترنت","Paiements en DA":"الدفع بالدينار",
-        "Tout ce qu'il faut. Rien de superflu.":"كل ما تحتاجه. دون إضافات غير ضرورية.","Le quotidien du commerce, bien maîtrisé.":"إدارة يومية أسهل لتجارتك.","De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.":"من تسجيل المبيعات إلى متابعة المخزون، يجمع sidePos الأدوات الأساسية في واجهة واضحة.",
-        "Encaissement fluide":"بيع سريع وسهل","Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.":"ابحث عن المنتج، أضفه إلى السلة، ثم اقبل الدفع نقداً أو بالبطاقة أو بالطريقتين.",
-        "Produits & stock":"المنتجات والمخزون","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.":"إدارة المنتجات والباركود والتصنيفات والأسعار والتكلفة وحدود المخزون.",
-        "Historique & remboursements":"سجل المبيعات والاسترجاع","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.":"راجع المبيعات والفواتير ونفّذ عمليات الاسترجاع الجزئي أو الكامل.",
-        "Rapports utiles":"تقارير مفيدة","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.":"تابع رقم الأعمال والهامش والمبيعات حسب التصنيف والضريبة والأداء اليومي.",
-        "Équipe & sessions":"الفريق والورديات","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.":"نظّم صلاحيات المستخدمين وورديات الصندوق وتابع الفروقات النقدية.",
-        "Sauvegardes locales":"نسخ احتياطية محلية","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.":"أنشئ نسخاً احتياطية موثوقة واستعدها. بياناتك لا تعتمد على التخزين السحابي.",
-        "Léger par conception":"خفيف من الأساس","La vitesse n'est pas une option.":"السرعة ليست خياراً إضافياً.","C'est la base.":"بل هي الأساس.",
-        "sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.":"تم بناء sidePos بلغة Rust مع قاعدة بيانات SQLite محلية. لا حاجة لانتظار خادم بعيد؛ يعمل نظام البيع مباشرة على حاسوبك.",
-        "Architecture locale, pensée offline-first":"بنية محلية تعمل دون إنترنت","Transactions de vente atomiques":"عمليات بيع موثوقة","Pas de dépendance à une connexion internet":"لا يعتمد على اتصال الإنترنت","Code optimisé pour une distribution légère":"مصمم ليكون خفيفاً",
-        "Simple comme votre métier":"ببساطة تناسب عملك","Du premier article au ticket.":"من أول منتج إلى الفاتورة.","Un flux de travail direct, sans étapes inutiles.":"خطوات واضحة دون تعقيد غير ضروري.",
-        "Ajoutez vos produits":"أضف منتجاتك","Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.":"استورد قائمة منتجاتك بصيغة CSV أو أضف المنتجات والأسعار والكميات.",
-        "Ouvrez la caisse":"افتح الصندوق","Connectez-vous avec votre profil et démarrez votre session de vente.":"سجّل الدخول بحسابك وابدأ وردية البيع.",
-        "Encaissez":"سجّل عملية البيع","Ajoutez les articles, appliquez une remise autorisée et choisissez le paiement.":"أضف المنتجات وطبّق التخفيض المسموح واختر طريقة الدفع.",
-        "Suivez l'activité":"تابع نشاطك","Consultez les ventes, les rapports et gardez une sauvegarde à portée de main.":"راجع المبيعات والتقارير واحتفظ بنسخة احتياطية قريبة.",
-        "Pensé pour ici":"مصمم للسوق المحلي","Le commerce local mérite un outil moderne.":"التجارة المحلية تستحق أدوات حديثة.","Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.":"نظام بيع يناسب احتياجاتك اليومية: الأسعار بالدينار، تصدير ملفات متوافقة مع Excel الفرنسي، إدارة الضريبة والعمل دون إنترنت.",
-        "Demander une démo":"اطلب تجربة","Vendez, encaissez et suivez votre activité. Tout simplement.":"بع، اقبض وتابع نشاطك التجاري بكل بساطة.",
-        "Questions fréquentes":"أسئلة شائعة","Avant de commencer.":"قبل أن تبدأ.","Les réponses essentielles pour comprendre comment sidePos fonctionne.":"إجابات تساعدك على فهم طريقة عمل sidePos.",
-        "Est-ce que sidePos fonctionne sans internet ?":"هل يعمل sidePos دون إنترنت؟","Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.":"نعم. صُمم sidePos ليعمل دون إنترنت. تُحفظ المبيعات والبيانات محلياً في قاعدة SQLite على حاسوبك، ولا تحتاج إلى اتصال لإتمام البيع.",
-        "Où sont stockées mes données ?":"أين تُحفظ بياناتي؟","Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.":"تُحفظ على جهازك في قاعدة بيانات sidePos المحلية. يمكنك إنشاء نسخ احتياطية واستعادتها من الإعدادات.",
-        "Quels moyens de paiement sont pris en charge ?":"ما طرق الدفع المدعومة؟","Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.":"الدفع نقداً أو بالبطاقة أو بالطريقتين معاً. العملة الافتراضية هي الدينار الجزائري (دج)، ويمكن تغييرها من الإعدادات.",
-        "Est-ce adapté à une petite boutique ?":"هل يناسب المحلات الصغيرة؟","sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Demandez une démo pour le vérifier avec vos produits.":"يتضمن sidePos الوظائف الأساسية: المنتجات والمخزون والمبيعات والسجل والتقارير والمستخدمين والنسخ الاحتياطية. اطلب تجربة للتأكد بمنتجاتك.",
-        "Sur quels systèmes peut-il fonctionner ?":"ما أنظمة التشغيل المدعومة؟","Le projet vise les environnements desktop Linux, Windows et macOS. Contactez-nous pour l'installation sur votre ordinateur.":"يستهدف المشروع أنظمة Linux وWindows وmacOS. تواصل معنا لتثبيته على حاسوبك.",
-        "Moins d'attente. Plus de commerce.":"انتظار أقل. تجارة أكثر.","Testez sidePos avec vos propres produits.":"جرّب sidePos بمنتجاتك."
-      }
-    };
-    const languageSelect = document.getElementById('languageSelect');
-    const originalText = new Map();
-    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const value = node.nodeValue.trim();
-      if (value) originalText.set(node, value);
-    }
-    const special = {
-      en: {h1:'The checkout.<br>Without the <em>weight.</em>'},
-      ar: {h1:'نظام بيع<br><em>بلا تعقيد.</em>'},
-      fr: {h1:'La caisse.<br>Sans le <em>poids.</em>'}
-    };
-    function setLanguage(lang) {
-      const dict = translations[lang] || {};
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      document.documentElement.style.fontFamily = lang === 'ar' ? '"Noto Sans Arabic", Manrope, system-ui, sans-serif' : 'Manrope, system-ui, sans-serif';
-      document.querySelector('h1').innerHTML = special[lang].h1;
-      for (const [textNode, original] of originalText) {
-        const translated = dict[original];
-        textNode.nodeValue = translated || original;
-      }
-      document.querySelectorAll('.nav-links a').forEach((a,i) => {
-        const labels = {fr:['Fonctionnalités','Pourquoi sidePos','Au quotidien','FAQ'],en:['Features','Why sidePos','Everyday workflow','FAQ'],ar:['المميزات','لماذا sidePos؟','في عملك اليومي','الأسئلة الشائعة']};
-        a.textContent = labels[lang][i];
-      });
-      document.querySelectorAll('.button.blue,.nav-cta').forEach(el => el.innerHTML = lang==='ar'?'اطلب تجربة <span class="arrow">↗</span>':lang==='en'?'Request a demo <span class="arrow">↗</span>':'Demander une démo <span class="arrow">↗</span>');
-      document.querySelectorAll('.button.ghost').forEach(el=>el.innerHTML=lang==='ar'?'اكتشف المميزات <span class="arrow">↓</span>':lang==='en'?'Explore features <span class="arrow">↓</span>':'Voir les fonctionnalités <span class="arrow">↓</span>');
-      document.querySelectorAll('.feature h3').forEach((el,i)=>{const a={fr:['Encaissement fluide','Produits & stock','Historique & remboursements','Rapports utiles','Équipe & sessions','Sauvegardes locales'],en:['Fast checkout','Products & inventory','History & refunds','Useful reports','Team & shifts','Local backups'],ar:['بيع سريع وسهل','المنتجات والمخزون','سجل المبيعات والاسترجاع','تقارير مفيدة','الفريق والورديات','نسخ احتياطية محلية']};el.textContent=a[lang][i]});
-      document.querySelectorAll('.feature p').forEach((el,i)=>{const a={fr:["Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud."],en:["Find products, build a cart and accept cash, card or split payments.","Manage SKUs, barcodes, categories, prices, costs and low-stock thresholds.","Find sales, review receipts and process partial or full refunds.","Track revenue, margins, category sales, VAT and daily performance.","Manage roles, access and cashier shifts with cash difference tracking.","Create and restore verified backups. Your data doesn't depend on the cloud."],ar:["ابحث عن المنتج وأضفه إلى السلة واقبل الدفع نقداً أو بالبطاقة أو بالطريقتين.","إدارة المنتجات والباركود والتصنيفات والأسعار والتكلفة وحدود المخزون.","راجع المبيعات والفواتير ونفّذ عمليات الاسترجاع الجزئي أو الكامل.","تابع رقم الأعمال والهامش والمبيعات حسب التصنيف والضريبة والأداء اليومي.","نظّم صلاحيات المستخدمين وورديات الصندوق وتابع الفروقات النقدية.","أنشئ نسخاً احتياطية موثوقة واستعدها. بياناتك لا تعتمد على التخزين السحابي."]};el.textContent=a[lang][i]});
-      document.querySelectorAll('.step h3').forEach((el,i)=>{const a={fr:['Ajoutez vos produits','Ouvrez la caisse','Encaissez','Suivez l’activité'],en:['Add your products','Open the register','Make a sale','Track activity'],ar:['أضف منتجاتك','افتح الصندوق','سجّل عملية البيع','تابع نشاطك']};el.textContent=a[lang][i]});
-      const uiLabels = {
-        fr:{checkout:"Caisse",products:"Produits",history:"Historique",customers:"Clients",purchasing:"Achats",reports:"Rapports",settings:"Paramètres",users:"Utilisateurs",audit:"Audit",logout:"Déconnexion",scan:"Scanner un code-barres / SKU puis Entrée",search:"Rechercher des produits…",all:"Tout",grocery:"Épicerie",other:"Autres",stock18:"stock 18",stock42:"stock 42",stock7:"stock 7",stock25:"stock 25",cart:"Panier",total:"Total",cash:"Espèces",card:"Carte",split:"Mixte",account:"À crédit",received:"Montant reçu (vide = exact)",charge:"Encaisser 850.00 DA",clear:"Vider"},
-        en:{checkout:"Checkout",products:"Products",history:"History",customers:"Customers",purchasing:"Purchasing",reports:"Reports",settings:"Settings",users:"Users",audit:"Audit",logout:"Log out",scan:"Scan barcode / SKU and press Enter",search:"Search products…",all:"All",grocery:"Grocery",other:"Other",stock18:"stock 18",stock42:"stock 42",stock7:"stock 7",stock25:"stock 25",cart:"Cart",total:"Total",cash:"Cash",card:"Card",split:"Split",account:"On account",received:"Cash received (blank = exact)",charge:"Charge 850.00 DA",clear:"Clear"},
-        ar:{checkout:"نقطة البيع",products:"المنتجات",history:"السجل",customers:"الزبائن",purchasing:"المشتريات",reports:"التقارير",settings:"الإعدادات",users:"المستخدمون",audit:"التدقيق",logout:"تسجيل الخروج",scan:"امسح الباركود أو أدخل رمز المنتج ثم اضغط Enter",search:"ابحث عن المنتجات…",all:"الكل",grocery:"مواد غذائية",other:"أخرى",stock18:"المخزون 18",stock42:"المخزون 42",stock7:"المخزون 7",stock25:"المخزون 25",cart:"السلة",total:"المجموع",cash:"نقداً",card:"بطاقة",split:"دفع مختلط",account:"على الحساب",received:"المبلغ المستلم (اتركه فارغاً للمبلغ المطلوب بالضبط)",charge:"تحصيل 850.00 دج",clear:"مسح"}
-      };
-      document.querySelectorAll('.sp-ui [data-ui]').forEach(el=>{const key=el.dataset.ui;if(uiLabels[lang][key])el.textContent=uiLabels[lang][key]});
-      document.querySelector('.sp-user').textContent=lang==='ar'?'zen (المالك) • دون إنترنت':lang==='en'?'zen (owner) • offline':'zen (propriétaire) • hors ligne';
-      languageSelect.value=lang;
-      localStorage.setItem('sidepos-language',lang);
-    }
-    languageSelect.addEventListener('change',e=>setLanguage(e.target.value));
-    setLanguage(localStorage.getItem('sidepos-language') || 'fr');
-
-    const themeToggle=document.getElementById('themeToggle');
-    function setTheme(theme){document.documentElement.dataset.theme=theme;themeToggle.textContent=theme==='dark'?'☀':'◐';themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');localStorage.setItem('sidepos-theme',theme)}
-    setTheme(localStorage.getItem('sidepos-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-    themeToggle.addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-  </script><script>
-    // International format: no "+" and no leading 0 after 213
-    const WHATSAPP = '213674531869';
-    const C = {
-      h:['Coupez internet. Continuez à vendre.','Cut the internet. Keep selling.','اقطع الإنترنت وواصل البيع.'],
-      p:['Faites le test : coupez la connexion, puis servez un client.','Try it: cut the connection, then serve a customer.','جرّب: اقطع الاتصال ثم اخدم زبوناً.'],
-      sw:['Couper internet','Cut the internet','اقطع الإنترنت'], sell:['Un client arrive','A customer walks in','وصل زبون'],
-      online:['Caisse 100 % en ligne','Online-only till','صندوق يعمل بالإنترنت فقط'], ok:['Vente encaissée','Sale completed','تم البيع'],
-      wait:['En attente du réseau','Waiting for network','في انتظار الشبكة'], lost:['Clients bloqués','Customers stuck','زبائن في الانتظار'],
-      note:['Simulation illustrative, 450 DA par client.','Illustration only, 450 DZD per customer.','محاكاة توضيحية، 450 دج لكل زبون.'],
-      wa:['Demander ma démo sur WhatsApp','Get my demo on WhatsApp','اطلب تجربتي عبر واتساب'],
-      kind:['Type de commerce','Type of business','نوع المحل'],
-      shops:[['Épicerie','Boutique','Café'],['Grocery','Shop','Café'],['محل مواد غذائية','متجر','مقهى']],
-      msg:['Bonjour, je veux une démo de sidePos pour mon commerce : ','Hello, I want a sidePos demo for my business: ','مرحباً، أريد تجربة sidePos لمحلي: ']
-    };
-    let online=0, local=0, stuck=0;
-    const q=id=>document.getElementById(id);
-    function draw(){
-      const i=Math.max(0,['fr','en','ar'].indexOf(document.documentElement.lang)), cut=q('net').checked, unit=i===2?' دج':' DA';
-      document.querySelectorAll('[data-c]').forEach(e=>e.textContent=C[e.dataset.c][i]);
-      q('vOnline').textContent=online+unit; q('vLocal').textContent=local+unit;
-      q('tOnline').classList.toggle('down',cut);
-      q('mOnline').textContent=cut?C.wait[i]+(stuck?' · '+C.lost[i]+': '+stuck:''):C.ok[i];
-      q('shop').querySelectorAll('span').forEach((e,n)=>e.textContent=C.shops[i][n]);
-      q('shop').setAttribute('aria-label',C.kind[i]);
-      const pick=C.shops[i][+q('shop').querySelector(':checked').value];
-      q('wa').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(C.msg[i]+pick);
-    }
-    q('sell').onclick=()=>{local+=450; if(q('net').checked) stuck++; else online+=450; draw()};
-    q('net').onchange=draw; q('shop').onchange=draw;
-    new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-    draw();
-  </script></body>
+<section id="demo" style="padding-top:0"><div class="wrap"><div class="cta rv"><h2  data-t="ch">Essayez-le avec vos propres produits.</h2><p  data-t="cp">Dites-nous quel est votre commerce et écrivez-nous sur WhatsApp.</p><fieldset><label><input type="radio" name="shop" value="0" checked><span aria-hidden="true">🛒 </span><span data-t="sh0">Épicerie</span></label><label><input type="radio" name="shop" value="1" ><span aria-hidden="true">🛍️ </span><span data-t="sh1">Boutique</span></label><label><input type="radio" name="shop" value="2" ><span aria-hidden="true">☕ </span><span data-t="sh2">Café</span></label></fieldset><a class="btn" id="wa" target="_blank" rel="noopener" style="background:#171b25;color:#fff;border-color:#171b25" data-t="wa">Demander ma démo sur WhatsApp</a></div></div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#"><span class="logo">SP</span><b>sidePos</b></a><span dir="ltr">© 2026 sidePos · Rust + SQLite</span></div></footer>
+<script>
+const T={"n_features": ["Fonctionnalités", "Features", "المميزات"], "n_local": ["Pour ici", "Made for here", "للسوق المحلي"], "n_systems": ["Systèmes", "Platforms", "الأنظمة"], "n_faq": ["FAQ", "FAQ", "الأسئلة"], "tab0": ["Caisse", "Checkout", "البيع"], "tab1": ["Produits", "Products", "المنتجات"], "tab2": ["Historique", "History", "السجل"], "tab3": ["Clients", "Customers", "الزبائن"], "tab4": ["Achats", "Purchasing", "المشتريات"], "tab5": ["Rapports", "Reports", "التقارير"], "tab6": ["Paramètres", "Settings", "الإعدادات"], "pay0": ["Espèces", "Cash", "نقداً"], "pay1": ["Carte", "Card", "بطاقة"], "pay2": ["Mixte", "Split", "مختلط"], "pay3": ["À crédit", "Credit", "على الحساب"], "f1h": ["Encaissement rapide", "Fast checkout", "بيع سريع"], "f1p": ["Scan du code-barres, recherche, catégories et remises autorisées. Paiement en espèces, carte, mixte ou à crédit.", "Barcode scan, search, categories and controlled discounts. Pay by cash, card, split or on account.", "مسح الباركود والبحث والتصنيفات وتخفيضات بصلاحية. الدفع نقداً أو بالبطاقة أو مختلطاً أو بالدين."], "f2h": ["Le carnet de crédit, en mieux", "Your debt notebook, upgraded", "دفتر الديون بشكل أفضل"], "f2p": ["Fiches clients, plafond de crédit, encaissement des dettes et rapport « Qui me doit combien ». Chaque mouvement est conservé.", "Customer records, credit limits, debt payments and a \"Who owes me\" report. Every movement is kept.", "ملفات الزبائن وسقف للدين وتسديد الديون وتقرير «من مدين لي». كل حركة محفوظة."], "f3h": ["Stock & inventaire", "Stock & stock count", "المخزون والجرد"], "f3p": ["Alertes de stock faible, comptage physique avec écarts exportables, marques, poids et actions en masse.", "Low-stock alerts, physical counts with exportable differences, brands, weight and bulk actions.", "تنبيه المخزون المنخفض وجرد فعلي مع تصدير الفروقات والعلامات التجارية والوزن."], "f4h": ["Fournisseurs & achats", "Suppliers & purchasing", "الموردون والمشتريات"], "f4p": ["Bons de commande, réception qui met à jour le stock, dettes fournisseurs et suggestions de réapprovisionnement.", "Purchase orders, receiving that updates stock, supplier balances and reorder suggestions.", "طلبيات الشراء واستلام يحدّث المخزون وديون الموردين واقتراحات إعادة الطلب."], "f5h": ["Étiquettes de prix", "Price labels", "ملصقات الأسعار"], "f5p": ["Étiquettes PDF avec code-barres Code 128, en planche A4 ou en rouleau, au nom de votre magasin.", "PDF labels with Code 128 barcodes, as A4 sheets or rolls, carrying your shop name.", "ملصقات PDF مع باركود Code 128 على ورقة A4 أو لفافة، باسم محلك."], "f6h": ["Clôture & rapport Z", "Shift close & Z report", "إغلاق الصندوق وتقرير Z"], "f6p": ["Sessions de caisse, écarts d’espèces, lecture X en cours de journée et rapport Z à la fermeture.", "Cashier shifts, cash differences, an X reading during the day and a Z report at close.", "ورديات الصندوق وفروقات النقد وتقرير X خلال اليوم وتقرير Z عند الإغلاق."], "f7h": ["Rapports & TVA", "Reports & VAT", "التقارير والضريبة"], "f7p": ["Ventes, marges, catégories et récapitulatif TVA 19 % / 9 % / 0 %. Export CSV pour votre comptable.", "Sales, margins, categories and a 19% / 9% / 0% VAT summary. CSV export for your accountant.", "المبيعات والهوامش والتصنيفات وملخص الرسم على القيمة المضافة 19% / 9% / 0%. تصدير CSV للمحاسب."], "f8h": ["Équipe sous contrôle", "Team under control", "التحكم في الفريق"], "f8p": ["Rôles, code PIN par employé, remboursements partiels et journal d’audit réservé au propriétaire.", "Roles, a PIN per employee, partial refunds and an owner-only audit log.", "أدوار ورمز PIN لكل عامل واسترجاع جزئي وسجل تدقيق خاص بالمالك."], "f9h": ["Vos données, vos sauvegardes", "Your data, your backups", "بياناتك ونسخك الاحتياطية"], "f9p": ["Sauvegarde en un clic, restauration depuis l’application et import/export du catalogue en CSV.", "One-click backup, in-app restore and CSV import/export of your catalogue.", "نسخ احتياطي بنقرة واحدة واستعادة من التطبيق واستيراد وتصدير المنتجات بصيغة CSV."], "f10h": ["Tickets & tiroir-caisse", "Receipts & cash drawer", "الوصولات ودرج النقود"], "f10p": ["Tickets ESC/POS en 58 ou 80 mm, en français, arabe ou anglais, avec ouverture du tiroir-caisse en option.", "ESC/POS receipts in 58 or 80 mm, in French, Arabic or English, with optional cash drawer opening.", "وصولات ESC/POS بمقاس 58 أو 80 مم بالعربية أو الفرنسية أو الإنجليزية مع فتح اختياري لدرج النقود."], "s0h": ["Ajoutez vos produits", "Add your products", "أضف منتجاتك"], "s0p": ["Importez un CSV ou saisissez vos articles.", "Import a CSV or type them in.", "استورد ملف CSV أو أدخلها يدوياً."], "s1h": ["Ouvrez la caisse", "Open the till", "افتح الصندوق"], "s1p": ["Code PIN, fond de caisse, c’est parti.", "PIN, opening float, and you are ready.", "رمز PIN ورصيد البداية ثم انطلق."], "s2h": ["Encaissez", "Sell", "بِع"], "s2p": ["Scannez, choisissez le paiement, imprimez.", "Scan, pick the payment, print.", "امسح المنتج واختر الدفع واطبع."], "s3h": ["Clôturez", "Close the day", "أغلق اليوم"], "s3p": ["Comptez la caisse et sortez le rapport Z.", "Count the drawer and get the Z report.", "احسب النقود واستخرج تقرير Z."], "os0": ["Testé et fonctionnel. Installateur en cours de validation.", "Tested and working. Installer still being validated.", "تم اختباره ويعمل. برنامج التثبيت قيد التحقق."], "os1": ["Utilisé sur Arch Linux. Paquet .deb disponible.", "In use on Arch Linux. A .deb package is available.", "يُستعمل على Arch Linux. تتوفر حزمة ‎.deb."], "os2": ["Version en préparation, pas encore validée sur machine.", "In preparation, not yet validated on a Mac.", "قيد التحضير ولم يُختبر بعد على جهاز Mac."], "q0": ["Fonctionne-t-il sans internet ?", "Does it work without internet?", "هل يعمل دون إنترنت؟"], "a0": ["Oui. Les ventes et les données sont enregistrées sur votre ordinateur. Aucune connexion n’est nécessaire pour encaisser.", "Yes. Sales and data are saved on your computer. No connection is needed to sell.", "نعم. تُحفظ المبيعات والبيانات على حاسوبك ولا تحتاج إلى اتصال للبيع."], "q1": ["Mon imprimante et mon tiroir sont-ils compatibles ?", "Will my printer and drawer work?", "هل تتوافق طابعتي ودرج النقود؟"], "a1": ["sidePos parle ESC/POS, le langage de nombreuses imprimantes thermiques. La compatibilité dépend du modèle : testons le vôtre pendant la démo.", "sidePos speaks ESC/POS, used by many thermal printers. Compatibility depends on the model, so let us test yours during the demo.", "يستعمل sidePos لغة ESC/POS المنتشرة في الطابعات الحرارية. التوافق يعتمد على الطراز، لذا نجرّب طابعتك أثناء العرض."], "q2": ["Le paiement par carte est-il relié au terminal ?", "Is card payment linked to the terminal?", "هل الدفع بالبطاقة مربوط بجهاز الدفع؟"], "a2": ["Non. sidePos enregistre le paiement par carte ; la transaction se fait sur votre terminal habituel.", "No. sidePos records the card payment; the transaction itself happens on your usual terminal.", "لا. يسجل sidePos الدفع بالبطاقة، أما العملية فتتم على جهازك المعتاد."], "q3": ["Que faire si j’oublie le PIN propriétaire ?", "What if I forget the owner PIN?", "ماذا لو نسيت رمز المالك؟"], "a3": ["Un code de récupération à usage unique permet de le réinitialiser. Conservez-le en lieu sûr.", "A one-time recovery code lets you reset it. Keep that code somewhere safe.", "رمز استرجاع يُستعمل مرة واحدة يسمح بإعادة تعيينه. احتفظ به في مكان آمن."], "q4": ["Puis-je changer d’ordinateur ?", "Can I move to another computer?", "هل يمكنني تغيير الحاسوب؟"], "a4": ["Oui : faites une sauvegarde sur l’ancien, puis restaurez-la sur le nouveau.", "Yes: back up on the old one, then restore on the new one.", "نعم: أنشئ نسخة احتياطية على القديم ثم استعدها على الجديد."], "sh0": ["Épicerie", "Grocery", "مواد غذائية"], "sh1": ["Boutique", "Shop", "متجر"], "sh2": ["Café", "Café", "مقهى"], "demo": ["Demander une démo", "Request a demo", "اطلب تجربة"], "eye": ["Point de vente pour les commerces algériens", "Point of sale for Algerian shops", "نظام نقاط البيع للمحلات الجزائرية"], "h1a": ["La caisse.", "The checkout.", "الصندوق."], "h1b": ["Sans le", "Without the", "بلا"], "h1c": ["poids.", "weight.", "تعقيد."], "lead": ["Ventes, stock, crédit clients, fournisseurs et TVA dans une seule application rapide, qui travaille sur votre ordinateur, même sans internet.", "Sales, stock, customer credit, suppliers and VAT in one fast app that runs on your computer, even with no internet.", "المبيعات والمخزون وديون الزبائن والموردون والضريبة في تطبيق سريع واحد يعمل على حاسوبك حتى دون إنترنت."], "see": ["Voir les fonctionnalités", "See the features", "اكتشف المميزات"], "g1": ["100 % hors ligne", "100% offline", "يعمل دون إنترنت"], "g2": ["Français · العربية · English", "Français · العربية · English", "Français · العربية · English"], "g3": ["Construit en Rust", "Built with Rust", "مبني بلغة Rust"], "offl": ["● hors ligne", "● offline", "● دون إنترنت"], "try": ["Essayez : touchez un produit pour l’ajouter au panier.", "Try it: tap a product to add it to the cart.", "جرّب: اضغط على منتج لإضافته إلى السلة."], "cart": ["Panier", "Cart", "السلة"], "total": ["Total", "Total", "المجموع"], "clear": ["Vider", "Clear", "مسح"], "dn": ["Démonstration simplifiée. Produits, prix et taux de TVA sont des exemples.", "Simplified demo. Products, prices and VAT rates are examples.", "عرض مبسط. المنتجات والأسعار ونسب الضريبة مجرد أمثلة."], "t1": ["Pas d’abonnement cloud obligatoire", "No mandatory cloud account", "لا حاجة لحساب سحابي"], "t2": ["Base SQLite locale", "Local SQLite database", "قاعدة بيانات SQLite محلية"], "t3": ["Prix en dinars", "Prices in dinars", "الأسعار بالدينار"], "t4": ["Arabe de droite à gauche", "Right-to-left Arabic", "واجهة عربية من اليمين"], "cuth": ["Coupez internet. Continuez à vendre.", "Cut the internet. Keep selling.", "اقطع الإنترنت وواصل البيع."], "cutp": ["Faites le test : coupez la connexion, puis servez un client.", "Try it: cut the connection, then serve a customer.", "جرّب: اقطع الاتصال ثم اخدم زبوناً."], "sw": ["Couper internet", "Cut the internet", "اقطع الإنترنت"], "cust": ["Un client arrive", "A customer walks in", "وصل زبون"], "onl": ["Caisse 100 % en ligne", "Online-only till", "صندوق بالإنترنت فقط"], "ok": ["Vente encaissée", "Sale completed", "تم البيع"], "note": ["Simulation illustrative, 450 DA par client.", "Illustration only, 450 DZD per customer.", "محاكاة توضيحية، 450 دج لكل زبون."], "fk": ["Tout le commerce, au même endroit", "Your whole shop in one place", "محلك كله في مكان واحد"], "fh": ["Bien plus qu’un tiroir-caisse.", "Much more than a cash register.", "أكثر بكثير من صندوق نقود."], "lk": ["Pensé pour ici", "Made for here", "مصمم لبلدك"], "lh": ["Il parle comme vous et vos clients.", "It speaks your customers’ language.", "يتكلم لغتك ولغة زبائنك."], "lp": ["Changez la langue de l’interface et des tickets. Essayez le sélecteur en haut de cette page.", "Switch the language of the interface and receipts. Try the selector at the top of this page.", "غيّر لغة الواجهة والوصولات. جرّب قائمة اللغة أعلى الصفحة."], "l1": ["Interface en français, arabe et anglais", "Interface in French, Arabic and English", "واجهة بالعربية والفرنسية والإنجليزية"], "l2": ["Prix TTC avec détail HT et TVA sur le ticket", "Tax-inclusive prices with net and VAT on the receipt", "أسعار شاملة الرسوم مع تفصيلها على الوصل"], "l3": ["CSV compatible avec Excel en français", "CSV that opens cleanly in French Excel", "ملفات CSV متوافقة مع Excel الفرنسي"], "l4": ["Gestion du crédit client", "Customer credit tracking", "متابعة ديون الزبائن"], "rs": ["Votre magasin", "Your shop", "محلك"], "rt": ["Total TTC", "Total", "المجموع"], "rh": ["dont TVA 19 %", "incl. VAT 19%", "منها ر.ق.م 19%"], "rth": ["Merci de votre visite", "Thank you for your visit", "شكراً لزيارتكم"], "wk": ["Au quotidien", "Day to day", "في عملك اليومي"], "wh": ["De l’ouverture à la clôture.", "From opening to closing.", "من الفتح إلى الإغلاق."], "ok2": ["Sur votre ordinateur", "On your computer", "على حاسوبك"], "oh": ["Où installer sidePos ?", "Where can you install it?", "أين يمكن تثبيته؟"], "qh": ["Avant de commencer.", "Before you start.", "قبل أن تبدأ."], "ch": ["Essayez-le avec vos propres produits.", "Try it with your own products.", "جرّبه بمنتجاتك."], "cp": ["Dites-nous quel est votre commerce et écrivez-nous sur WhatsApp.", "Tell us your type of business and message us on WhatsApp.", "أخبرنا بنوع محلك وراسلنا على واتساب."], "wa": ["Demander ma démo sur WhatsApp", "Get my demo on WhatsApp", "اطلب تجربتي عبر واتساب"], "stock": ["stock", "stock", "المخزون"], "empty": ["Panier vide", "Cart is empty", "السلة فارغة"], "charge": ["Encaisser", "Charge", "تحصيل"], "done": ["Vente enregistrée", "Sale recorded", "تم تسجيل البيع"], "vat": ["dont TVA", "incl. VAT", "منها ر.ق.م"], "wait": ["En attente du réseau", "Waiting for network", "في انتظار الشبكة"], "lost": ["Clients bloqués", "Customers stuck", "زبائن في الانتظار"], "msg": ["Bonjour, je veux une démo de sidePos pour mon commerce : ", "Hello, I want a sidePos demo for my business: ", "مرحباً، أريد تجربة sidePos لمحلي: "], "title": ["sidePos — La caisse. Sans le poids.", "sidePos — The checkout, without the weight.", "sidePos — الصندوق بلا تعقيد."]};
+// International format: no "+" and no leading 0 after 213
+const WHATSAPP='213674531869';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// name, price, stock, VAT rate (example values)
+const P=[['Café moulu',450,18,19],['Lait entier',140,42,0],['Huile 1L',780,7,9],['Sucre 1kg',120,25,9],['Eau 1,5L',40,60,19],['Biscuits',90,33,19]];
+let lang=0,cart={},sold=false,online=0,local=0,stuck=0;
+const tr=k=>T[k][lang],unit=()=>lang===2?' دج':' DA';
+const money=n=>n.toFixed(2)+unit();
+function demo(){
+  $('#items').innerHTML=P.map((p,i)=>`<button type="button" class="item" data-i="${i}"><b>${p[0]}</b><em>${p[1].toFixed(2)}</em><small>${tr('stock')} ${p[2]-(cart[i]||0)}</small></button>`).join('');
+  let total=0,vat={},rows='';
+  for(const[i,n]of Object.entries(cart)){const p=P[i],s=p[1]*n;total+=s;if(p[3])vat[p[3]]=(vat[p[3]]||0)+s-s/(1+p[3]/100);rows+=`<div class="line"><span>${p[0]} ×${n}</span><b>${s.toFixed(2)}</b></div>`}
+  $('#lines').innerHTML=rows||`<p class="hint">${tr('empty')}</p>`;
+  $('#tax').textContent=Object.entries(vat).map(([r,v])=>`${tr('vat')} ${r}%: ${v.toFixed(2)}`).join(' · ');
+  $('#total').textContent=money(total);
+  $('#charge').textContent=tr('charge')+' '+money(total);$('#charge').disabled=!total;
+  $('#done').textContent=sold?'✓ '+tr('done'):'';
+}
+function outage(){
+  const cut=$('#net').checked;
+  $('#vOn').textContent=online+unit();$('#vLo').textContent=local+unit();
+  $('#tOn').classList.toggle('down',cut);
+  $('#mOn').textContent=cut?tr('wait')+(stuck?' · '+tr('lost')+': '+stuck:''):tr('ok');
+}
+function wa(){$('#wa').href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(tr('msg')+tr('sh'+$('[name=shop]:checked').value))}
+function setLang(code){
+  lang=Math.max(0,['fr','en','ar'].indexOf(code));code=['fr','en','ar'][lang];
+  const h=document.documentElement;h.lang=code;h.dir=code==='ar'?'rtl':'ltr';
+  $$('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  $('#lang').value=code;document.title=tr('title');store.set('sidepos-language',code);
+  demo();outage();wa();
+}
+$('#items').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;if((cart[i]||0)<P[i][2])cart[i]=(cart[i]||0)+1;sold=false;demo();$(`[data-i="${i}"]`).focus({preventScroll:true})};
+$('#charge').onclick=()=>{for(const i in cart)P[i][2]-=cart[i];cart={};sold=true;demo()};
+$('#clear').onclick=()=>{cart={};sold=false;demo()};
+$$('[data-pay]').forEach(b=>b.onclick=()=>$$('[data-pay]').forEach(x=>x.setAttribute('aria-pressed',x===b)));
+$('#sell').onclick=()=>{local+=450;$('#net').checked?stuck++:online+=450;outage()};
+$('#net').onchange=outage;$('fieldset').onchange=wa;
+$('#lang').onchange=e=>setLang(e.target.value);
+function setTheme(v){document.documentElement.dataset.theme=v;$('#theme').textContent=v==='dark'?'☀':'◐'}
+setTheme(store.get('sidepos-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('#theme').onclick=()=>{const v=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(v);store.set('sidepos-theme',v)};
+const menu=open=>{$('#links').classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',open)};
+$('#menu').onclick=()=>menu(!$('#links').classList.contains('open'));
+$('#links').onclick=()=>menu(false);
+cart={0:1,1:2};
+setLang(store.get('sidepos-language')||'fr');
+if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});document.documentElement.classList.add('js');$$('.rv').forEach(e=>io.observe(e))}
+</script></body>
 </html>
