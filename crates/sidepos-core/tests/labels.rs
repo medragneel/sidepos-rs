@@ -2,7 +2,7 @@ use sidepos_core::labels::*;
 use sidepos_core::Error;
 
 fn item(name: &str, code: &str, copies: u32) -> LabelItem {
-    LabelItem { name: name.into(), price: 12550, code: code.into(), sku: "PRD-016".into(), category: Some("Épicerie".into()), copies }
+    LabelItem { name: name.into(), price: 12550, code: code.into(), sku: "PRD-016".into(), category: Some("Épicerie".into()), brand: String::new(), weight: String::new(), copies }
 }
 
 #[test]

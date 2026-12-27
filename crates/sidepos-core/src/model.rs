@@ -15,6 +15,10 @@ pub struct Product {
     pub category_id: Option<i64>,
     /// Own TVA rate in basis points; `None` follows the shop default.
     pub tax_rate_bp: Option<i64>,
+    /// Optional brand (marque); empty when not set.
+    pub brand: String,
+    /// Optional free-text weight or size shown on labels ("500 g", "1.5 L"); empty when not set.
+    pub weight: String,
 }
 
 /// Everything about a product that can be edited. `stock` is the new absolute quantity; a change

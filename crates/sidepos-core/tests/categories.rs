@@ -133,8 +133,8 @@ fn export_includes_the_category_and_round_trips() {
     db.add_product(np("B", "Savon")).unwrap();
     let out = db.export_products_csv(CsvFormat::STANDARD).unwrap();
     let t = String::from_utf8(out[3..].to_vec()).unwrap();
-    assert!(t.lines().any(|l| l.starts_with("A,") && l.ends_with(",yes,Boissons")), "{t}");
-    assert!(t.lines().any(|l| l.starts_with("B,") && l.ends_with(",yes,")), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("A,") && l.ends_with(",yes,Boissons,,")), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("B,") && l.ends_with(",yes,,,")), "{t}");
     let mut fresh = Database::open_in_memory().unwrap();
     fresh.import_products(&out, ImportOptions::default()).unwrap();
     let c = fresh.list_categories().unwrap();
@@ -156,7 +156,7 @@ fn v8_database_upgrades_and_existing_products_start_uncategorized() {
         c.execute_batch("INSERT INTO products (sku,name,price,stock) VALUES ('A','Old',100,3); PRAGMA user_version = 8;").unwrap();
     }
     let db = Database::open(&p).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 13);
+    assert_eq!(db.schema_version().unwrap(), 14);
     let old = db.search_products_in("", CategoryFilter::Uncategorized).unwrap();
     assert_eq!(names(old), ["Old"]);
     db.verify_integrity().unwrap();

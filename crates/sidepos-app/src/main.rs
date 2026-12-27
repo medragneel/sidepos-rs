@@ -527,6 +527,8 @@ fn ProductsScreen() -> Element {
     let mut low = use_signal(|| "5".to_string());
     let mut new_cat = use_signal(String::new);
     let mut new_tax = use_signal(String::new);
+    let (mut new_brand, mut new_weight) = (use_signal(String::new), use_signal(String::new));
+    let mut brand_filter = use_signal(String::new);
     let mut editing = use_signal(|| Option::<i64>::None);
     let mut confirm = use_signal(|| Option::<i64>::None);
     let mut show_archived = use_signal(|| false);
@@ -538,8 +540,14 @@ fn ProductsScreen() -> Element {
         let db = db.clone();
         use_memo(move || {
             let _ = refresh();
-            db.lock().unwrap().list_products(show_archived()).unwrap_or_default()
+            let bf = brand_filter();
+            let all = db.lock().unwrap().list_products(show_archived()).unwrap_or_default();
+            if bf.is_empty() { all } else if bf == "__none__" { all.into_iter().filter(|p| p.brand.is_empty()).collect() } else { all.into_iter().filter(|p| p.brand == bf).collect() }
         })
+    };
+    let brands = {
+        let db = db.clone();
+        use_memo(move || { let _ = refresh(); db.lock().unwrap().list_brands().unwrap_or_default() })
     };
     let categories = {
         let db = db.clone();
@@ -557,7 +565,7 @@ fn ProductsScreen() -> Element {
     let all_ticked = !products().is_empty() && products().iter().all(|p| selected().contains(&p.id));
 
     let mut clear_form = move || {
-        for sig in [&mut name, &mut sku, &mut barcode, &mut price, &mut cost, &mut new_cat, &mut new_tax] { sig.set(String::new()); }
+        for sig in [&mut name, &mut sku, &mut barcode, &mut price, &mut cost, &mut new_cat, &mut new_tax, &mut new_brand, &mut new_weight] { sig.set(String::new()); }
         stock.set("0".into());
         low.set("5".into());
         editing.set(None);
@@ -591,11 +599,13 @@ fn ProductsScreen() -> Element {
                     Some(id) => d
                         .update_product(id, ProductUpdate { sku: sku(), barcode: Some(barcode()), name: name(), price: p, cost: c, stock: s, low_stock_threshold: l })
                         .and_then(|_| d.set_product_category(id, cat))
+                        .and_then(|_| d.set_product_details(id, &new_brand(), &new_weight()))
                         .and_then(|_| if tax_on { d.set_product_tax_rate(id, rate) } else { Ok(()) })
                         .map(|_| tr("Changes saved")),
                     None => d
                         .add_product(NewProduct { sku: sku(), barcode: Some(barcode()), name: name(), price: p, cost: c, stock: s, low_stock_threshold: l })
                         .and_then(|id| match cat { Some(c) => d.set_product_category(id, Some(c)).map(|_| id), None => Ok(id) })
+                        .and_then(|id| if new_brand().trim().is_empty() && new_weight().trim().is_empty() { Ok(id) } else { d.set_product_details(id, &new_brand(), &new_weight()).map(|_| id) })
                         .and_then(|id| if tax_on && rate.is_some() { d.set_product_tax_rate(id, rate) } else { Ok(()) })
                         .map(|_| tr("Product added")),
                 }
@@ -624,6 +634,9 @@ fn ProductsScreen() -> Element {
                     option { value: "", selected: new_cat().is_empty(), {tr("No category")} }
                     for c in categories() { option { key: "{c.id}", value: "{c.id}", selected: new_cat() == c.id.to_string(), "{c.name}" } }
                 }
+                input { placeholder: tr("Brand (optional)"), list: "brand-list", value: "{new_brand}", oninput: move |e| new_brand.set(e.value()) }
+                datalist { id: "brand-list", for b in brands() { option { key: "{b}", value: "{b}" } } }
+                input { placeholder: tr("Weight or size, e.g. 500 g (optional)"), value: "{new_weight}", oninput: move |e| new_weight.set(e.value()) }
                 if tax_cfg().enabled {
                     label { class: "muted", {tr("TVA rate")} }
                     select { onchange: move |e| new_tax.set(e.value()),
@@ -645,6 +658,13 @@ fn ProductsScreen() -> Element {
             section { class: "panel",
                 div { class: "row spread",
                     h2 { {tr("Catalog")} }
+                    if !brands().is_empty() {
+                        select { onchange: move |e| { brand_filter.set(e.value()); selected.write().clear(); },
+                            option { value: "", selected: brand_filter().is_empty(), {tr("All brands")} }
+                            option { value: "__none__", selected: brand_filter() == "__none__", {tr("No brand")} }
+                            for b in brands() { option { key: "{b}", value: "{b}", selected: brand_filter() == b, "{b}" } }
+                        }
+                    }
                     label { class: "check",
                         input { r#type: "checkbox", checked: show_archived(), onchange: move |e| show_archived.set(e.checked()) }
                         {tr("Show archived")}
@@ -703,7 +723,7 @@ fn ProductsScreen() -> Element {
                             bulk_confirm.set(false);
                             if e.checked() { selected.set(products().iter().map(|p| p.id).collect()); } else { selected.write().clear(); }
                         } } }
-                        th { {tr("Name")} } th { {tr("SKU")} } th { {tr("Category")} } th { {tr("Price")} } th { {tr("Stock")} } th { "" }
+                        th { {tr("Name")} } th { {tr("SKU")} } th { {tr("Brand")} } th { {tr("Weight")} } th { {tr("Category")} } th { {tr("Price")} } th { {tr("Stock")} } th { "" }
                     } }
                     tbody {
                         for p in products() {
@@ -715,7 +735,7 @@ fn ProductsScreen() -> Element {
                                         if e.checked() { selected.write().insert(id); } else { selected.write().remove(&id); }
                                     }
                                 } } }
-                                td { "{p.name}" } td { "{p.sku}" }
+                                td { "{p.name}" } td { "{p.sku}" } td { "{p.brand}" } td { "{p.weight}" }
                                 td {
                                     if p.active {
                                         select { onchange: {
@@ -767,6 +787,7 @@ fn ProductsScreen() -> Element {
                                                 stock.set(p.stock.to_string()); low.set(p.low_stock_threshold.to_string());
                                                 new_cat.set(p.category_id.map(|c| c.to_string()).unwrap_or_default());
                                                 new_tax.set(p.tax_rate_bp.map(|r| r.to_string()).unwrap_or_default());
+                                                new_brand.set(p.brand.clone()); new_weight.set(p.weight.clone());
                                                 editing.set(Some(p.id)); msg.set(None); confirm.set(None);
                                             }
                                         }, {tr("Edit")} }

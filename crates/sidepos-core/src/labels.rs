@@ -18,13 +18,24 @@ pub struct LabelItem {
     /// Shown as "Ref" on the label.
     pub sku: String,
     pub category: Option<String>,
+    pub brand: String,
+    pub weight: String,
     pub copies: u32,
 }
 
 impl LabelItem {
     pub fn from_product(p: &Product, category: Option<String>, copies: u32) -> LabelItem {
         let code = p.barcode.clone().filter(|b| !b.trim().is_empty()).unwrap_or_else(|| p.sku.clone());
-        LabelItem { name: p.name.clone(), price: p.price, code, sku: p.sku.clone(), category, copies }
+        LabelItem {
+            name: p.name.clone(),
+            price: p.price,
+            code,
+            sku: p.sku.clone(),
+            category,
+            brand: p.brand.clone(),
+            weight: p.weight.clone(),
+            copies,
+        }
     }
 }
 
@@ -138,6 +149,14 @@ fn price_text(price: Money, currency: &str) -> String {
     if currency.trim().is_empty() { n } else { format!("{n} {}", currency.trim()) }
 }
 
+fn weight_word(lang: Lang) -> &'static str {
+    match lang {
+        Lang::En => "Weight",
+        Lang::Fr => "Poids",
+        Lang::Ar => "الوزن",
+    }
+}
+
 fn words(lang: Lang) -> (&'static str, &'static str, &'static str, &'static str) {
     match lang {
         Lang::En => ("Category", "Price", "Ref", "Date"),
@@ -245,18 +264,44 @@ fn draw_label(page: &mut Page, ox: f32, oy: f32, lay: LabelLayout, it: &LabelIte
     }
     // product name
     let name_h = if full { h * 0.16 } else { h * 0.26 };
-    let mut nem = fit(&it.name, name_h * 0.80, inner, rtl);
-    let mut name = it.name.clone();
+    // On small labels the weight rides along with the name; when too long, the name is shortened, not the weight.
+    let suffix = if !full && !it.weight.trim().is_empty() { it.weight.trim().to_string() } else { String::new() };
+    let join = |base: &str, ell: bool| -> String {
+        let b = if ell { format!("{base}…") } else { base.to_string() };
+        if suffix.is_empty() { b } else if rtl { format!("{suffix} {b}") } else { format!("{b} {suffix}") }
+    };
+    let mut name = join(&it.name, false);
+    let mut nem = fit(&name, name_h * 0.80, inner, rtl);
     let min_em = name_h * 0.42;
     if nem < min_em {
         nem = min_em;
-        while name.chars().count() > 3 && Page::text_width(&name, nem, rtl) * 1.04 > inner {
-            name.pop();
+        let mut base = it.name.clone();
+        while base.chars().count() > 3 && Page::text_width(&join(&base, true), nem, rtl) * 1.04 > inner {
+            base.pop();
         }
-        name.push('…');
+        name = join(&base, true);
     }
     c.text(&name, pad, inner, y, name_h, nem, true, false, 0);
     y += name_h + 0.4;
+    // brand (start side) and weight (end side), full-size labels only
+    let (brand, weight) = (it.brand.trim(), it.weight.trim());
+    if full && (!brand.is_empty() || !weight.is_empty()) {
+        let bh = h * 0.085;
+        let em = bh * 0.70;
+        let wtxt = format!("{} : {weight}", weight_word(st.lang));
+        let (bw, ww) = match (brand.is_empty(), weight.is_empty()) {
+            (false, false) => (inner * 0.52, inner * 0.46),
+            (false, true) => (inner, 0.0),
+            _ => (0.0, inner),
+        };
+        if bw > 0.0 {
+            c.text(brand, pad, bw, y, bh, fit(brand, em, bw, rtl), true, false, 0);
+        }
+        if ww > 0.0 {
+            c.text(&wtxt, pad + inner - ww, ww, y, bh, fit(&wtxt, em, ww, rtl), false, false, 2);
+        }
+        y += bh + 0.4;
+    }
     // barcode (start side) and price (end side)
     let zone_h = (bottom - y).max(4.0);
     let bc_w = inner * 0.57;
@@ -380,6 +425,12 @@ pub fn labels_escpos(items: &[LabelItem], paper_mm: u32, currency: &str) -> Resu
                 b.extend([0x1B, 0x74, 19, 0x1B, 0x45, 1]); // CP858, bold
                 b.extend(cp858_text(&i.name));
                 b.extend([b'\n', 0x1B, 0x45, 0]);
+            }
+            let sub = [i.brand.trim(), i.weight.trim()].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join("  ");
+            if !sub.is_empty() {
+                b.extend([0x1B, 0x74, 19]);
+                b.extend(cp858_text(&sub));
+                b.push(b'\n');
             }
             b.extend([0x1D, 0x21, 0x11]); // double width and height
             b.extend(cp858_text(&price_text(i.price, currency)));

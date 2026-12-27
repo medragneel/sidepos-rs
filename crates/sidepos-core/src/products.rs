@@ -1,6 +1,6 @@
 use crate::model::{BulkRemoveReport, NewProduct, Product, ProductUpdate, RemoveOutcome};
 use crate::{Database, Error, Result};
-use rusqlite::{params, Row};
+use rusqlite::{params, OptionalExtension, Row};
 
 pub(crate) fn row_to_product(r: &Row) -> rusqlite::Result<Product> {
     Ok(Product {
@@ -15,6 +15,8 @@ pub(crate) fn row_to_product(r: &Row) -> rusqlite::Result<Product> {
         active: r.get::<_, i64>("active")? != 0,
         category_id: r.get("category_id")?,
         tax_rate_bp: r.get("tax_rate_bp")?,
+        brand: r.get("brand")?,
+        weight: r.get("weight")?,
     })
 }
 
@@ -68,10 +70,44 @@ impl Database {
         let like = format!("%{}%", query.replace('%', "\\%").replace('_', "\\_"));
         let mut stmt = self.conn.prepare(
             "SELECT * FROM products
-             WHERE active = 1 AND (name LIKE ?1 ESCAPE '\\' OR sku LIKE ?1 ESCAPE '\\' OR barcode LIKE ?1 ESCAPE '\\')
+             WHERE active = 1 AND (name LIKE ?1 ESCAPE '\\' OR sku LIKE ?1 ESCAPE '\\' OR barcode LIKE ?1 ESCAPE '\\' OR brand LIKE ?1 ESCAPE '\\')
              ORDER BY name LIMIT 200",
         )?;
         let rows = stmt.query_map([like], row_to_product)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Sets a product's brand and weight (blank clears). Does nothing, and logs nothing, if unchanged.
+    pub fn set_product_details(&mut self, product_id: i64, brand: &str, weight: &str) -> Result<()> {
+        self.require(crate::users::Permission::ManageProducts, "managing products")?;
+        let (brand, weight) = (brand.trim(), weight.trim());
+        if brand.chars().count() > 60 {
+            return Err(Error::Invalid("the brand must be at most 60 characters".into()));
+        }
+        if weight.chars().count() > 30 {
+            return Err(Error::Invalid("the weight must be at most 30 characters".into()));
+        }
+        let tx = self.conn.transaction()?;
+        let old: (String, String) = tx
+            .query_row("SELECT brand, weight FROM products WHERE id = ?1", [product_id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?
+            .ok_or_else(|| Error::NotFound(format!("product {product_id}")))?;
+        if old.0 == brand && old.1 == weight {
+            return Ok(());
+        }
+        tx.execute("UPDATE products SET brand = ?1, weight = ?2 WHERE id = ?3", params![brand, weight, product_id])?;
+        tx.execute(
+            "INSERT INTO audit_log (action, detail) VALUES ('product_details_set', ?1)",
+            [format!("product={product_id} brand={brand} weight={weight}")],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Distinct non-empty brands of all products, alphabetical.
+    pub fn list_brands(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare("SELECT DISTINCT brand FROM products WHERE brand <> '' ORDER BY brand COLLATE NOCASE")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 

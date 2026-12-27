@@ -155,6 +155,13 @@ Products tab > **Stock count** (Owner and Manager).
 - The difference is applied on top of the current stock, so sales rung up while you were counting are not lost.
 - Applied and cancelled counts are frozen (database triggers) and kept in "Previous counts". **Export differences (CSV)** lists what was missing or extra with a total.
 
+## Brand and weight
+
+- Each product has an optional **brand** (marque) and a free-text **weight or size** ("500 g", "1.5 L"). Set them in the product form; the brand field suggests the brands you already use.
+- The catalog shows both columns and has an **All brands / No brand / one brand** filter. Product search (catalog and checkout) also matches the brand.
+- **Labels**: the 70 x 37 and 50 x 30 labels show the brand on the start side and "Weight : ..." (Poids / الوزن) on the end side under the product name; the small 38 x 21 and 40 x 25 labels append the weight to the name (the name is shortened first if too long); the receipt-printer label prints a "brand  weight" line.
+- **CSV**: export and import have `brand` and `weight` columns (also read as marque, poids, contenance). A blank cell on import means "not provided" and never clears a value already in the database. Limits: brand 60 characters, weight 30.
+
 ## Price labels
 
 - **Products tab, Price labels**: search products (or add them all), choose how many labels of each (or one per unit in stock) and a layout: A4 sheet with 3 or 5 columns, or a label roll (50 x 30 mm, 40 x 25 mm).

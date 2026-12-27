@@ -136,7 +136,7 @@ impl Database {
         let sql = format!(
             "SELECT * FROM products
              WHERE active = 1 AND {clause}
-               AND (name LIKE ?1 ESCAPE '\\' OR sku LIKE ?1 ESCAPE '\\' OR barcode LIKE ?1 ESCAPE '\\')
+               AND (name LIKE ?1 ESCAPE '\\' OR sku LIKE ?1 ESCAPE '\\' OR barcode LIKE ?1 ESCAPE '\\' OR brand LIKE ?1 ESCAPE '\\')
              ORDER BY name LIMIT 200"
         );
         let mut st = self.conn.prepare(&sql)?;

@@ -16,9 +16,9 @@ use std::collections::HashMap;
 const MAX_FILE_BYTES: usize = 20 * 1024 * 1024;
 
 /// Example file offered to users (French-Excel style). Kept here so a test proves it imports.
-pub const PRODUCT_IMPORT_TEMPLATE: &str = "sku;name;price;cost;stock;barcode;low_stock_threshold;category\r\n\
-CAFE-250;Café moulu 250g;450,00;300,00;24;6130000000011;5;Café et thé\r\n\
-THE-100;Thé vert 100g;280;180;12;;3;Café et thé\r\n";
+pub const PRODUCT_IMPORT_TEMPLATE: &str = "sku;name;price;cost;stock;barcode;low_stock_threshold;category;brand;weight\r\n\
+CAFE-250;Café moulu 250g;450,00;300,00;24;6130000000011;5;Café et thé;Taj;250 g\r\n\
+THE-100;Thé vert 100g;280;180;12;;3;Café et thé;Taj;100 g\r\n";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CsvFormat {
@@ -100,19 +100,20 @@ impl Database {
     /// All products, in the same layout the importer reads (so export -> edit -> import works).
     pub fn export_products_csv(&self, fmt: CsvFormat) -> Result<Vec<u8>> {
         self.require(Permission::ManageProducts, "exporting products")?;
-        let mut o = Out::new(fmt, &["sku", "barcode", "name", "price", "cost", "stock", "low_stock_threshold", "active", "category"])?;
+        let mut o = Out::new(fmt, &["sku", "barcode", "name", "price", "cost", "stock", "low_stock_threshold", "active", "category", "brand", "weight"])?;
         let mut st = self.conn.prepare(
-            "SELECT p.sku, COALESCE(p.barcode,''), p.name, p.price, p.cost, p.stock, p.low_stock_threshold, p.active, COALESCE(c.name,'')
+            "SELECT p.sku, COALESCE(p.barcode,''), p.name, p.price, p.cost, p.stock, p.low_stock_threshold, p.active, COALESCE(c.name,''), p.brand, p.weight
              FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.name, p.sku",
         )?;
         let rows = st.query_map([], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?,
-                r.get::<_, i64>(4)?, r.get::<_, i64>(5)?, r.get::<_, i64>(6)?, r.get::<_, i64>(7)?, r.get::<_, String>(8)?))
+                r.get::<_, i64>(4)?, r.get::<_, i64>(5)?, r.get::<_, i64>(6)?, r.get::<_, i64>(7)?, r.get::<_, String>(8)?, r.get::<_, String>(9)?, r.get::<_, String>(10)?))
         })?;
         for r in rows {
-            let (sku, bc, name, price, cost, stock, low, active, category) = r?;
+            let (sku, bc, name, price, cost, stock, low, active, category, brand, weight) = r?;
             o.row(vec![Cell::Text(sku), Cell::Text(bc), Cell::Text(name), Cell::Money(price), Cell::Money(cost),
-                       Cell::Int(stock), Cell::Int(low), Cell::Text(if active != 0 { "yes" } else { "no" }.into()), Cell::Text(category)])?;
+                       Cell::Int(stock), Cell::Int(low), Cell::Text(if active != 0 { "yes" } else { "no" }.into()), Cell::Text(category),
+                       Cell::Text(brand), Cell::Text(weight)])?;
         }
         o.finish()
     }
@@ -309,6 +310,8 @@ const ALIASES: &[(&str, &[&str])] = &[
     ("cost", &["cost", "cout", "costprice", "prixachat", "prixdachat", "purchaseprice", "pa"]),
     ("stock", &["stock", "qty", "quantity", "quantite", "qte"]),
     ("category", &["category", "categorie", "famille", "rayon", "groupe", "type"]),
+    ("brand", &["brand", "marque", "fabricant", "manufacturer"]),
+    ("weight", &["weight", "poids", "contenance", "volume", "netweight", "poidsnet", "size", "format"]),
     ("low", &["lowstockthreshold", "lowstock", "threshold", "seuil", "seuilalerte", "minstock", "stockmin"]),
 ];
 
@@ -358,6 +361,8 @@ struct Cols {
     stock: Option<usize>,
     low: Option<usize>,
     category: Option<usize>,
+    brand: Option<usize>,
+    weight: Option<usize>,
 }
 
 #[derive(Debug, Clone)]
@@ -370,6 +375,8 @@ struct ParsedRow {
     stock: Option<i64>,
     low: Option<i64>,
     category: Option<String>,
+    brand: Option<String>,
+    weight: Option<String>,
 }
 
 enum Parsed {
@@ -415,8 +422,8 @@ fn parse_product_file(data: &[u8]) -> Result<ParsedFile> {
             headers.join(", ")
         )));
     }
-    let cols = Cols { sku: sku.unwrap(), name: name.unwrap(), price: price.unwrap(), barcode: find("barcode"), cost: find("cost"), stock: find("stock"), low: find("low"), category: find("category") };
-    let used: Vec<usize> = [Some(cols.sku), Some(cols.name), Some(cols.price), cols.barcode, cols.cost, cols.stock, cols.low, cols.category].into_iter().flatten().collect();
+    let cols = Cols { sku: sku.unwrap(), name: name.unwrap(), price: price.unwrap(), barcode: find("barcode"), cost: find("cost"), stock: find("stock"), low: find("low"), category: find("category"), brand: find("brand"), weight: find("weight") };
+    let used: Vec<usize> = [Some(cols.sku), Some(cols.name), Some(cols.price), cols.barcode, cols.cost, cols.stock, cols.low, cols.category, cols.brand, cols.weight].into_iter().flatten().collect();
     let ignored_columns = headers.iter().enumerate().filter(|(i, _)| !used.contains(i)).map(|(_, h)| h.clone()).collect();
 
     let mut rows = vec![];
@@ -458,7 +465,11 @@ fn parse_product_file(data: &[u8]) -> Result<ParsedFile> {
         if let Some(c) = &category {
             if let Err(e) = crate::categories::clean_name(c) { rows.push(bad(format!("category: {e}"))); continue; }
         }
-        rows.push(Parsed::Row { line, row: ParsedRow { sku: sku_v.clone(), barcode, name: name_v.clone(), price, cost, stock, low, category } });
+        let brand = cols.brand.map(cell).filter(|c| !c.is_empty());
+        let weight = cols.weight.map(cell).filter(|c| !c.is_empty());
+        if brand.as_deref().is_some_and(|b| b.chars().count() > 60) { rows.push(bad("brand: at most 60 characters".into())); continue; }
+        if weight.as_deref().is_some_and(|w| w.chars().count() > 30) { rows.push(bad("weight: at most 30 characters".into())); continue; }
+        rows.push(Parsed::Row { line, row: ParsedRow { sku: sku_v.clone(), barcode, name: name_v.clone(), price, cost, stock, low, category, brand, weight } });
     }
     Ok(ParsedFile { rows, ignored_columns, assumed_windows_1252: cp1252 })
 }
@@ -520,12 +531,12 @@ fn apply_rows(tx: &mut rusqlite::Transaction, file: &ParsedFile, opts: ImportOpt
 
         // Each row is all-or-nothing, so a failure never leaves a half-applied product.
         let sp = tx.savepoint()?;
-        type Existing = (i64, String, i64, i64, i64, i64, Option<String>, Option<i64>);
+        type Existing = (i64, String, i64, i64, i64, i64, Option<String>, Option<i64>, String, String);
         let existing: Option<Existing> = sp
             .query_row(
-                "SELECT id, name, price, cost, stock, low_stock_threshold, barcode, category_id FROM products WHERE sku = ?1",
+                "SELECT id, name, price, cost, stock, low_stock_threshold, barcode, category_id, brand, weight FROM products WHERE sku = ?1",
                 [&r.sku],
-                |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?, x.get(3)?, x.get(4)?, x.get(5)?, x.get(6)?, x.get(7)?)),
+                |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?, x.get(3)?, x.get(4)?, x.get(5)?, x.get(6)?, x.get(7)?, x.get(8)?, x.get(9)?)),
             )
             .ok();
         if let Some(b) = &r.barcode {
@@ -545,8 +556,8 @@ fn apply_rows(tx: &mut rusqlite::Transaction, file: &ParsedFile, opts: ImportOpt
                 let stock = r.stock.unwrap_or(0);
                 let cat = match &r.category { Some(c) => Some(crate::categories::get_or_create(&sp, c)?), None => None };
                 sp.execute(
-                    "INSERT INTO products (sku, barcode, name, price, cost, stock, low_stock_threshold, category_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-                    params![r.sku, r.barcode, r.name, r.price, r.cost.unwrap_or(0), stock, r.low.unwrap_or(0), cat],
+                    "INSERT INTO products (sku, barcode, name, price, cost, stock, low_stock_threshold, category_id, brand, weight) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+                    params![r.sku, r.barcode, r.name, r.price, r.cost.unwrap_or(0), stock, r.low.unwrap_or(0), cat, r.brand.clone().unwrap_or_default(), r.weight.clone().unwrap_or_default()],
                 )?;
                 if stock != 0 {
                     sp.execute(
@@ -556,7 +567,7 @@ fn apply_rows(tx: &mut rusqlite::Transaction, file: &ParsedFile, opts: ImportOpt
                 }
                 RowAction::Add
             }
-            Some((id, old_name, old_price, old_cost, old_stock, old_low, old_bc, old_cat)) => {
+            Some((id, old_name, old_price, old_cost, old_stock, old_low, old_bc, old_cat, old_brand, old_weight)) => {
                 let new_cost = r.cost.unwrap_or(old_cost);
                 let new_low = r.low.unwrap_or(old_low);
                 let new_bc = r.barcode.clone().or(old_bc.clone());
@@ -564,10 +575,14 @@ fn apply_rows(tx: &mut rusqlite::Transaction, file: &ParsedFile, opts: ImportOpt
                 // A blank category cell means "not provided": it never clears an existing category.
                 let new_cat = match &r.category { Some(c) => Some(crate::categories::get_or_create(&sp, c)?), None => old_cat };
                 changed |= new_cat != old_cat;
+                // Blank brand/weight cells are "not provided" too.
+                let new_brand = r.brand.clone().unwrap_or(old_brand.clone());
+                let new_weight = r.weight.clone().unwrap_or(old_weight.clone());
+                changed |= new_brand != old_brand || new_weight != old_weight;
                 if changed {
                     sp.execute(
-                        "UPDATE products SET name=?1, price=?2, cost=?3, low_stock_threshold=?4, barcode=?5, category_id=?6 WHERE id=?7",
-                        params![r.name, r.price, new_cost, new_low, new_bc, new_cat, id],
+                        "UPDATE products SET name=?1, price=?2, cost=?3, low_stock_threshold=?4, barcode=?5, category_id=?6, brand=?7, weight=?8 WHERE id=?9",
+                        params![r.name, r.price, new_cost, new_low, new_bc, new_cat, new_brand, new_weight, id],
                     )?;
                 }
                 if let Some(target) = r.stock {
