@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f4ef">
+  <meta name="description" content="sidePos — caisse enregistreuse légère, rapide et hors ligne. Le point de vente moderne, construit en Rust pour les commerces algériens.">
+  <title>sidePos — La caisse. Sans le poids.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@knadh/oat/oat.min.css">
+  <style>
+    :root{color-scheme:light;--paper:#f4f4ef;--ink:#171916;--muted:#70766d;--line:#d9ddd3;--lime:#c6f36a;--lime-dark:#a5d94b;--panel:#20241f;--white:#fff;--radius:22px;font-family:Manrope,system-ui,sans-serif}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.mono{font-family:"DM Mono",monospace}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+    .topbar{height:76px;display:flex;align-items:center;border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:28px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-1px}.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center;color:var(--lime);font-size:17px}.nav-links{display:flex;align-items:center;gap:30px;color:#596057;font-size:13px;font-weight:700}.nav-links a:hover{color:var(--ink)}.nav-right{display:flex;align-items:center;gap:14px}.lang{font:11px "DM Mono",monospace;color:var(--muted);letter-spacing:.08em}.nav-cta,.button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:12px 17px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:10px;transition:transform .2s,background .2s}.nav-cta:hover,.button:hover{transform:translateY(-2px);background:#333a31}.button.lime{background:var(--lime);color:var(--ink);border-color:var(--lime)}.button.lime:hover{background:var(--lime-dark)}.button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.button.ghost:hover{border-color:var(--ink);background:transparent}.arrow{font-size:16px}.menu-toggle{display:none;background:none;border:0;font-size:22px}
+    .hero{padding:84px 0 76px;position:relative;overflow:hidden}.hero-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:58px;align-items:center}.eyebrow{font:11px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.13em;color:#66705f;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:22px;height:1px;background:var(--lime-dark)}h1{font-size:clamp(54px,7vw,88px);line-height:.99;letter-spacing:-.075em;margin:25px 0 22px;font-weight:800;max-width:600px}h1 em{font-style:normal;color:#779c37}.hero-copy{font-size:16px;line-height:1.8;color:#62695f;max-width:460px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.hero-meta{display:flex;align-items:center;gap:18px;margin-top:34px;color:#6d746a;font:10px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em}.dot{width:6px;height:6px;border-radius:50%;background:#9ccf4c;display:inline-block;margin-right:7px}
+    .visual{position:relative;min-width:0}.visual:before{content:"";position:absolute;inset:9% -8% -8% 12%;background:var(--lime);border-radius:50%;filter:blur(1px);opacity:.7}.window{position:relative;background:#fff;border:1px solid #dce0d7;border-radius:17px;box-shadow:0 28px 80px #1b21151f;overflow:hidden;transform:rotate(1.3deg)}.window-top{height:43px;background:#f8f9f6;border-bottom:1px solid #e8ebe4;display:flex;align-items:center;padding:0 15px;gap:6px}.win-dot{width:7px;height:7px;border-radius:50%;background:#d2d8ce}.window-title{font:9px "DM Mono",monospace;color:#81887d;margin:auto;letter-spacing:.08em}.app-body{display:grid;grid-template-columns:54px 1fr;min-height:345px}.app-rail{background:#1f241f;display:flex;align-items:center;flex-direction:column;padding:13px 0;gap:16px}.rail-logo{width:25px;height:25px;background:var(--lime);color:#1b2118;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:12px;margin-bottom:14px}.rail-icon{width:17px;height:17px;border:1px solid #697267;border-radius:5px;opacity:.8}.rail-icon.active{background:var(--lime);border-color:var(--lime)}.app-main{padding:22px 22px 18px;min-width:0}.app-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.app-head strong{font-size:15px;letter-spacing:-.5px}.app-date{font:9px "DM Mono",monospace;color:#8b9288}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border:1px solid #e9ece5;border-radius:9px;padding:11px}.stat small{font:8px "DM Mono",monospace;color:#899087;text-transform:uppercase}.stat b{display:block;font-size:17px;letter-spacing:-.8px;margin-top:5px}.stat span{font-size:8px;color:#7d9d42}.pos-content{display:grid;grid-template-columns:1.3fr .8fr;gap:10px;margin-top:12px}.products{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.product{border:1px solid #e9ece5;border-radius:8px;padding:9px;min-height:72px}.product-pic{height:23px;width:25px;border-radius:6px;background:#e9f2d8;margin-bottom:8px}.product:nth-child(2) .product-pic{background:#f2e7d8}.product:nth-child(3) .product-pic{background:#e1e9f0}.product:nth-child(4) .product-pic{background:#f2e4e8}.product b{font-size:9px;display:block}.product small{font:8px "DM Mono",monospace;color:#92988e}.cart{background:#f7f8f5;border-radius:9px;padding:11px}.cart-head{font-size:9px;font-weight:800;margin-bottom:12px}.cart-line{display:flex;justify-content:space-between;font-size:8px;color:#777f73;margin:9px 0}.cart-total{border-top:1px solid #e1e5dc;padding-top:10px;margin-top:13px;display:flex;justify-content:space-between;font-size:10px;font-weight:800}.pay{margin-top:12px;border-radius:6px;background:#1f241f;color:var(--lime);text-align:center;padding:9px;font-size:8px;font-weight:800;letter-spacing:.06em}.floating-tag{position:absolute;right:-20px;bottom:20px;background:#fff;border:1px solid #e2e6dc;border-radius:12px;padding:12px 15px;box-shadow:0 12px 35px #1b21151c;display:flex;gap:10px;align-items:center;transform:rotate(-3deg)}.pulse{width:9px;height:9px;border-radius:50%;background:#9ed34c;box-shadow:0 0 0 5px #eaf5d8}.floating-tag b{font-size:10px;display:block}.floating-tag small{font:8px "DM Mono",monospace;color:#8b9288}
+    .ticker{background:var(--ink);color:#d7ddcf;padding:16px 0;overflow:hidden}.ticker-inner{display:flex;justify-content:space-between;gap:30px;white-space:nowrap;font:10px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.12em}.ticker strong{color:var(--lime);font-weight:500}
+    section{padding:100px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:42px}.kicker{font:10px "DM Mono",monospace;color:#7d9d42;letter-spacing:.14em;text-transform:uppercase}.section-head h2{font-size:clamp(34px,4.8vw,54px);line-height:1.06;letter-spacing:-.065em;margin:13px 0 0;max-width:570px}.section-head p{max-width:330px;color:#737a70;line-height:1.7;font-size:13px;margin:0}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.feature{border:1px solid var(--line);border-radius:17px;padding:25px;min-height:220px;background:#f8f8f4;transition:transform .2s,border-color .2s}.feature:hover{transform:translateY(-4px);border-color:#a8c77a}.feature-icon{width:37px;height:37px;border:1px solid #dce3d2;border-radius:11px;display:grid;place-items:center;color:#668b31;font-size:17px;margin-bottom:26px}.feature h3{font-size:17px;letter-spacing:-.5px;margin:0 0 9px}.feature p{font-size:12px;line-height:1.7;color:#747b71;margin:0}
+    .speed{background:var(--panel);color:#f4f5ef;position:relative;overflow:hidden}.speed:after{content:"";position:absolute;width:450px;height:450px;border:1px solid #444c3d;border-radius:50%;right:-80px;top:20px;box-shadow:0 0 0 55px #ffffff05,0 0 0 110px #ffffff04}.speed-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;position:relative;z-index:1}.speed h2{font-size:clamp(42px,5vw,62px);line-height:1.02;letter-spacing:-.07em;margin:15px 0 20px}.speed h2 span{color:var(--lime)}.speed p{color:#aab2a4;font-size:14px;line-height:1.8;max-width:430px}.speed-list{display:grid;gap:13px;margin-top:28px}.speed-item{display:flex;align-items:center;gap:12px;color:#e4e8de;font-size:12px}.check{width:20px;height:20px;border-radius:50%;background:#35422b;color:var(--lime);display:grid;place-items:center;font-size:11px}.terminal{border:1px solid #444b41;border-radius:15px;background:#171b17;padding:22px;box-shadow:0 24px 80px #0005}.terminal-top{display:flex;justify-content:space-between;border-bottom:1px solid #343b32;padding-bottom:15px;margin-bottom:19px;color:#8c9886;font:9px "DM Mono",monospace}.terminal-line{display:flex;gap:12px;font:11px "DM Mono",monospace;margin:13px 0;color:#aeb8a8}.terminal-line .prompt{color:var(--lime)}.terminal-line .ok{color:#b8e77a;margin-left:auto}.terminal-foot{border-top:1px solid #343b32;margin-top:22px;padding-top:15px;color:#7d8878;font:9px "DM Mono",monospace;display:flex;justify-content:space-between}
+    .workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:step}.step{border-top:1px solid var(--line);padding:19px 10px 0 0}.step:before{counter-increment:step;content:"0" counter(step);font:11px "DM Mono",monospace;color:#86a84b}.step h3{font-size:15px;margin:22px 0 8px}.step p{font-size:11px;line-height:1.7;color:#788074;margin:0}
+    .local{background:#e9eddf}.local-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;align-items:center}.local h2{font-size:clamp(38px,5vw,58px);line-height:1.04;letter-spacing:-.07em;margin:14px 0 18px}.local p{font-size:13px;line-height:1.8;color:#697263}.local-card{background:#f8f9f4;border:1px solid #d6ddcc;border-radius:18px;padding:27px}.local-card .arabic{font-size:31px;direction:rtl;text-align:right;font-weight:800;letter-spacing:-1px}.local-card .translation{font:10px "DM Mono",monospace;color:#87907f;text-align:right;margin-top:8px}.local-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:25px}.pill{border:1px solid #d8dfce;border-radius:99px;padding:8px 12px;font:9px "DM Mono",monospace;color:#59644f}
+    .faq{padding-top:80px}.faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:60px}.faq h2{font-size:42px;letter-spacing:-.06em;margin:12px 0}.faq-intro{color:#777e73;font-size:12px;line-height:1.7}.faq-list details{border-bottom:1px solid var(--line);padding:18px 0}.faq-list summary{font-size:14px;font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px}.faq-list summary:after{content:"+";font:20px "DM Mono",monospace;color:#7c9d40}.faq-list details[open] summary:after{content:"−"}.faq-list details p{font-size:12px;line-height:1.8;color:#737a70;max-width:570px;margin:13px 0 0}
+    .final-cta{padding:15px 0 95px}.cta-panel{background:var(--lime);border-radius:22px;padding:48px 52px;display:flex;justify-content:space-between;align-items:center;gap:30px}.cta-panel h2{font-size:clamp(34px,4vw,49px);letter-spacing:-.07em;line-height:1.04;margin:0 0 10px;max-width:530px}.cta-panel p{font-size:12px;color:#53613e;margin:0}.cta-panel .button{background:var(--ink);border-color:var(--ink);white-space:nowrap}
+    footer{border-top:1px solid var(--line);padding:25px 0 35px}.footer-row{display:flex;justify-content:space-between;align-items:center;gap:20px;color:#7d8479;font:9px "DM Mono",monospace}.footer-links{display:flex;gap:22px}.footer-links a:hover{color:var(--ink)}
+    @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:54px}.hero-copy{max-width:560px}.visual{max-width:700px;width:100%;margin:0 auto}.speed-grid,.local-grid{grid-template-columns:1fr;gap:42px}.feature-grid{grid-template-columns:repeat(2,1fr)}.section-head{align-items:start;flex-direction:column}.section-head p{max-width:500px}.faq-grid{grid-template-columns:1fr;gap:25px}}
+    @media(max-width:640px){.wrap{width:min(100% - 32px,1160px)}.topbar{height:66px}.nav-links{display:none;position:absolute;top:65px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);padding:18px 24px;z-index:5;flex-direction:column;align-items:flex-start;gap:18px}.nav-links.open{display:flex}.menu-toggle{display:block}.nav-cta{display:none}.hero{padding:64px 0 56px}h1{font-size:58px}.hero-copy{font-size:14px}.hero-meta{flex-wrap:wrap;gap:10px}.app-body{grid-template-columns:42px 1fr;min-height:300px}.app-main{padding:15px 12px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.pos-content{grid-template-columns:1fr}.cart{display:none}.floating-tag{right:-4px;bottom:-15px}.ticker-inner{justify-content:flex-start;gap:35px}.ticker-inner span:nth-child(n+3){display:none}section{padding:72px 0}.feature-grid{grid-template-columns:1fr}.feature{min-height:unset}.speed-grid{gap:30px}.terminal{padding:17px}.terminal-line{font-size:9px}.workflow{grid-template-columns:repeat(2,1fr);row-gap:30px}.local-card{padding:20px}.local-card .arabic{font-size:25px}.cta-panel{padding:30px 24px;align-items:flex-start;flex-direction:column}.footer-row{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#" aria-label="sidePos accueil"><span class="brand-mark">s.</span>sidePos</a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
+        <a href="#features">Fonctionnalités</a><a href="#performance">Pourquoi sidePos</a><a href="#workflow">Au quotidien</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-right"><span class="lang">DZ / DA</span><a class="nav-cta" href="https://github.com/medragneel/sidepos-rs/releases">Découvrir sidePos <span class="arrow">↗</span></a><button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Point de vente · Nouvelle génération</div>
+          <h1>La caisse.<br>Sans le <em>poids.</em></h1>
+          <p class="hero-copy">Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.</p>
+          <div class="hero-actions"><a class="button lime" href="https://github.com/medragneel/sidepos-rs/releases">Explorer sidePos <span class="arrow">↗</span></a><a class="button ghost" href="#features">Voir les fonctionnalités <span class="arrow">↓</span></a></div>
+          <div class="hero-meta"><span><i class="dot"></i>Hors ligne par défaut</span><span>Rust inside</span><span>Conçu pour les commerces</span></div>
+        </div>
+        <div class="visual" aria-label="Aperçu illustratif de l'interface sidePos">
+          <div class="window">
+            <div class="window-top"><i class="win-dot"></i><i class="win-dot"></i><i class="win-dot"></i><span class="window-title">SIDEPOS / CAISSE</span><span class="mono" style="font-size:8px;color:#889184">● LOCAL</span></div>
+            <div class="app-body">
+              <aside class="app-rail"><div class="rail-logo">s.</div><i class="rail-icon active"></i><i class="rail-icon"></i><i class="rail-icon"></i><i class="rail-icon"></i><i class="rail-icon" style="margin-top:auto"></i></aside>
+              <div class="app-main">
+                <div class="app-head"><strong>Vue d'ensemble</strong><span class="app-date">AUJOURD'HUI · 27 DÉC</span></div>
+                <div class="stats">
+                  <div class="stat"><small>Ventes du jour</small><b>48 500 <small>DA</small></b><span>↑ Activité du jour</span></div>
+                  <div class="stat"><small>Transactions</small><b>32</b><span>Tickets validés</span></div>
+                  <div class="stat"><small>Stock faible</small><b>04</b><span>À réapprovisionner</span></div>
+                </div>
+                <div class="pos-content">
+                  <div class="products">
+                    <div class="product"><div class="product-pic"></div><b>Café moulu</b><small>450 DA</small></div>
+                    <div class="product"><div class="product-pic"></div><b>Lait entier</b><small>140 DA</small></div>
+                    <div class="product"><div class="product-pic"></div><b>Huile 1L</b><small>780 DA</small></div>
+                    <div class="product"><div class="product-pic"></div><b>Sucre 1kg</b><small>120 DA</small></div>
+                  </div>
+                  <div class="cart"><div class="cart-head">Panier · 03 articles</div><div class="cart-line"><span>Café moulu × 1</span><b>450</b></div><div class="cart-line"><span>Lait entier × 2</span><b>280</b></div><div class="cart-line"><span>Sucre 1kg × 1</span><b>120</b></div><div class="cart-total"><span>Total</span><span>850 DA</span></div><div class="pay">ENCAISSER →</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="floating-tag"><i class="pulse"></i><div><b>Vos données restent locales</b><small>SQLITE · OFFLINE FIRST</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker"><div class="wrap ticker-inner"><span><strong>01 /</strong> Construit en Rust</span><span><strong>02 /</strong> SQLite local</span><span><strong>03 /</strong> Pas de connexion requise</span><span><strong>04 /</strong> Paiements en DA</span></div></div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head"><div><div class="kicker">Tout ce qu'il faut. Rien de superflu.</div><h2>Le quotidien du commerce, bien maîtrisé.</h2></div><p>De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.</p></div>
+        <div class="feature-grid">
+          <article class="feature"><div class="feature-icon">⌁</div><h3>Encaissement fluide</h3><p>Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.</p></article>
+          <article class="feature"><div class="feature-icon">▦</div><h3>Produits & stock</h3><p>Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.</p></article>
+          <article class="feature"><div class="feature-icon">◷</div><h3>Historique & remboursements</h3><p>Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.</p></article>
+          <article class="feature"><div class="feature-icon">↗</div><h3>Rapports utiles</h3><p>Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.</p></article>
+          <article class="feature"><div class="feature-icon">♧</div><h3>Équipe & sessions</h3><p>Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.</p></article>
+          <article class="feature"><div class="feature-icon">⤓</div><h3>Sauvegardes locales</h3><p>Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="speed" id="performance">
+      <div class="wrap speed-grid">
+        <div>
+          <div class="kicker" style="color:var(--lime)">Léger par conception</div>
+          <h2>La vitesse n'est pas une option.<br><span>C'est la base.</span></h2>
+          <p>sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.</p>
+          <div class="speed-list"><div class="speed-item"><span class="check">✓</span> Architecture locale, pensée offline-first</div><div class="speed-item"><span class="check">✓</span> Transactions de vente atomiques</div><div class="speed-item"><span class="check">✓</span> Pas de dépendance à une connexion internet</div><div class="speed-item"><span class="check">✓</span> Code optimisé pour une distribution légère</div></div>
+        </div>
+        <div class="terminal" aria-label="Schéma illustratif du fonctionnement local">
+          <div class="terminal-top"><span>SIDEPOS / SYSTEM STATUS</span><span>LOCAL MACHINE</span></div>
+          <div class="terminal-line"><span class="prompt">›</span><span>app.start()</span><span class="ok">READY</span></div>
+          <div class="terminal-line"><span class="prompt">›</span><span>database.connect("sidepos.db")</span><span class="ok">OK</span></div>
+          <div class="terminal-line"><span class="prompt">›</span><span>network.required</span><span class="ok">FALSE</span></div>
+          <div class="terminal-line"><span class="prompt">›</span><span>checkout.transaction()</span><span class="ok">ATOMIC</span></div>
+          <div class="terminal-line"><span class="prompt">›</span><span>data.location</span><span class="ok">YOUR DEVICE</span></div>
+          <div class="terminal-foot"><span>RUST + SQLITE</span><span>● ALL SYSTEMS LOCAL</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="wrap">
+        <div class="section-head"><div><div class="kicker">Simple comme votre métier</div><h2>Du premier article au ticket.</h2></div><p>Un flux de travail direct, sans étapes inutiles.</p></div>
+        <div class="workflow">
+          <article class="step"><h3>Ajoutez vos produits</h3><p>Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.</p></article>
+          <article class="step"><h3>Ouvrez la caisse</h3><p>Connectez-vous avec votre profil et démarrez votre session de vente.</p></article>
+          <article class="step"><h3>Encaissez</h3><p>Ajoutez les articles, appliquez une remise autorisée et choisissez le paiement.</p></article>
+          <article class="step"><h3>Suivez l'activité</h3><p>Consultez les ventes, les rapports et gardez une sauvegarde à portée de main.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="local">
+      <div class="wrap local-grid">
+        <div><div class="kicker">Pensé pour ici</div><h2>Le commerce local mérite un outil moderne.</h2><p>Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.</p><a class="button" href="https://github.com/medragneel/sidepos-rs">Voir le projet sur GitHub <span class="arrow">↗</span></a></div>
+        <div class="local-card"><div class="arabic">بيع، احسب، وتابع خدمتك. بكل بساطة.</div><div class="translation">Vendez, encaissez et suivez votre activité. Tout simplement.</div><div class="local-pills"><span class="pill">DA / DZD</span><span class="pill">TVA 19% / 9%</span><span class="pill">EXPORT CSV</span><span class="pill">OFFLINE FIRST</span><span class="pill">SAUVEGARDE LOCALE</span></div></div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div class="wrap faq-grid">
+        <div><div class="kicker">Questions fréquentes</div><h2>Avant de commencer.</h2><p class="faq-intro">Les réponses essentielles pour comprendre comment sidePos fonctionne.</p></div>
+        <div class="faq-list">
+          <details><summary>Est-ce que sidePos fonctionne sans internet ?</summary><p>Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.</p></details>
+          <details><summary>Où sont stockées mes données ?</summary><p>Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.</p></details>
+          <details><summary>Quels moyens de paiement sont pris en charge ?</summary><p>Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.</p></details>
+          <details><summary>Est-ce adapté à une petite boutique ?</summary><p>sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Vous pouvez consulter le dépôt pour suivre l'état du projet.</p></details>
+          <details><summary>Sur quels systèmes peut-il fonctionner ?</summary><p>Le projet vise les environnements desktop Linux, Windows et macOS. Consultez le dépôt et les notes de publication pour les versions et instructions d'installation disponibles.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="wrap"><div class="cta-panel"><div><h2>Moins d'attente. Plus de commerce.</h2><p>Découvrez sidePos, explorez le code et suivez les prochaines versions.</p></div><a class="button" href="https://github.com/medragneel/sidepos-rs/releases">Découvrir sidePos <span class="arrow">↗</span></a></div></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap footer-row"><a class="brand" href="#"><span class="brand-mark">s.</span>sidePos</a><span>© 2026 SIDEPOS · RUST + SQLITE</span><div class="footer-links"><a href="https://github.com/medragneel/sidepos-rs">GitHub</a><a href="https://github.com/medragneel/sidepos-rs/releases">Releases</a><a href="#faq">FAQ</a></div></div></footer>
+  <script>
+    const toggle = document.getElementById('menuToggle');
+    const links = document.getElementById('navLinks');
+    toggle?.addEventListener('click', () => {
+      const open = links.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? '×' : '☰';
+    });
+    links?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      links.classList.remove('open');
+      toggle?.setAttribute('aria-expanded', 'false');
+      if (toggle) toggle.textContent = '☰';
+    }));
+  </script>
+</body>
+</html>
