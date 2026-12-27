@@ -161,6 +161,7 @@ Products tab > **Stock count** (Owner and Manager).
 - The catalog shows both columns and has an **All brands / No brand / one brand** filter. Product search (catalog and checkout) also matches the brand.
 - **Labels**: the 70 x 37 and 50 x 30 labels show the brand on the start side and "Weight : ..." (Poids / الوزن) on the end side under the product name; the small 38 x 21 and 40 x 25 labels append the weight to the name (the name is shortened first if too long); the receipt-printer label prints a "brand  weight" line.
 - **CSV**: export and import have `brand` and `weight` columns (also read as marque, poids, contenance). A blank cell on import means "not provided" and never clears a value already in the database. Limits: brand 60 characters, weight 30.
+- **TVA in the CSV**: export and import also have a `tva` column (also read as vat, tax, taux). Values: `19`, `9`, `0`, `19%`, `9,5`, or the word `default` for the shop's default rate (what export writes for products without their own rate). A blank cell on import leaves the product's rate untouched; a value outside 0-100 is a row error.
 
 ## Price labels
 

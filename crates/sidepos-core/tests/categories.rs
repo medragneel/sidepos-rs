@@ -133,8 +133,8 @@ fn export_includes_the_category_and_round_trips() {
     db.add_product(np("B", "Savon")).unwrap();
     let out = db.export_products_csv(CsvFormat::STANDARD).unwrap();
     let t = String::from_utf8(out[3..].to_vec()).unwrap();
-    assert!(t.lines().any(|l| l.starts_with("A,") && l.ends_with(",yes,Boissons,,")), "{t}");
-    assert!(t.lines().any(|l| l.starts_with("B,") && l.ends_with(",yes,,,")), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("A,") && l.ends_with(",yes,Boissons,,,default")), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("B,") && l.ends_with(",yes,,,,default")), "{t}");
     let mut fresh = Database::open_in_memory().unwrap();
     fresh.import_products(&out, ImportOptions::default()).unwrap();
     let c = fresh.list_categories().unwrap();

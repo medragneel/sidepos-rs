@@ -112,3 +112,39 @@ fn labels_carry_brand_and_weight_in_every_language() {
     let tx = labels_escpos(&[it], 80, "DA").unwrap();
     assert!(tx.windows(4).any(|w| w == b"Taj "), "thermal label shows the brand");
 }
+
+#[test]
+fn tva_column_round_trips_and_blank_cells_leave_the_rate_alone() {
+    let mut db = Database::open_in_memory().unwrap();
+    let csv = "sku;name;price;tva\nA;Pain;50;9\nB;Café;450;19%\nC;Livre;300;0\nD;Divers;100;9,5\nE;Autre;100;\n";
+    let r = db.import_products(csv.as_bytes(), ImportOptions::default()).unwrap();
+    assert_eq!((r.added, r.errors), (5, 0));
+    let by_sku = |db: &Database, sku: &str| db.list_products(false).unwrap().into_iter().find(|p| p.sku == sku).unwrap().tax_rate_bp;
+    assert_eq!(by_sku(&db, "A"), Some(900));
+    assert_eq!(by_sku(&db, "B"), Some(1900));
+    assert_eq!(by_sku(&db, "C"), Some(0));
+    assert_eq!(by_sku(&db, "D"), Some(950));
+    assert_eq!(by_sku(&db, "E"), None);
+    // Blank cell: unchanged. Word `default`: clears.
+    let r = db.import_products("sku;name;price;tva\nA;Pain;50;\n".as_bytes(), ImportOptions::default()).unwrap();
+    assert_eq!((r.updated, r.unchanged), (0, 1));
+    assert_eq!(by_sku(&db, "A"), Some(900));
+    let r = db.import_products("sku;name;price;tva\nA;Pain;50;default\n".as_bytes(), ImportOptions::default()).unwrap();
+    assert_eq!(r.updated, 1);
+    assert_eq!(by_sku(&db, "A"), None);
+    // Export writes numbers and `default`, and re-importing it changes nothing.
+    let out = db.export_products_csv(CsvFormat::STANDARD).unwrap();
+    let t = String::from_utf8_lossy(&out).to_string();
+    assert!(t.lines().next().unwrap().ends_with(",tva"), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("D,") && l.ends_with(",9.5")), "{t}");
+    assert!(t.lines().any(|l| l.starts_with("A,") && l.ends_with(",default")), "{t}");
+    let r = db.import_products(&out, ImportOptions::default()).unwrap();
+    assert_eq!((r.added, r.updated, r.errors), (0, 0, 0));
+}
+
+#[test]
+fn bad_tva_cells_are_row_errors() {
+    let mut db = Database::open_in_memory().unwrap();
+    let r = db.import_products("sku;name;price;tva\nA;A;1;abc\nB;B;1;101\nC;C;1;-5\nD;D;1;19\n".as_bytes(), ImportOptions::default()).unwrap();
+    assert_eq!((r.added, r.errors), (1, 3));
+}

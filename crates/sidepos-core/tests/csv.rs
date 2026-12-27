@@ -69,7 +69,7 @@ fn excel_fr_format_has_bom_semicolons_and_decimal_commas() {
     let b = db.export_products_csv(CsvFormat::EXCEL_FR).unwrap();
     assert_eq!(&b[..3], &[0xEF, 0xBB, 0xBF], "UTF-8 BOM");
     let t = text(&b[3..]);
-    assert!(t.starts_with("sku;barcode;name;price;cost;stock;low_stock_threshold;active;category;brand;weight\r\n"), "{t}");
+    assert!(t.starts_with("sku;barcode;name;price;cost;stock;low_stock_threshold;active;category;brand;weight;tva\r\n"), "{t}");
     assert!(t.contains("A;;Alpha;120,50;90,00;1;2;yes;"), "{t}");
     let s = text(&db.export_products_csv(CsvFormat::STANDARD).unwrap()[3..]);
     assert!(s.contains("A,,Alpha,120.50,90.00,1,2,yes,"), "{s}");
