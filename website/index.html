@@ -66,7 +66,7 @@
     html[dir="rtl"] .cta-panel,html[dir="rtl"] .footer-row{direction:rtl}
     html[dir="rtl"] .section-head{direction:rtl}
     @media(max-width:640px){.controls{gap:5px}.language-control select{padding:8px}.theme-toggle{width:33px;height:33px}html[dir="rtl"] .floating-tag{left:-4px}}
-\n  </style>
+\n\n    /* Authentic sidePos checkout preview */\n    .sp{container-type:inline-size;width:100%;background:#101115;overflow:hidden;border-radius:0 0 12px 12px}\n    .sp-ui{font:calc(100cqw / 110)/1.3 Arial,Helvetica,sans-serif;color:#e8eaf0;text-align:left}\n    .sp-ui *{box-sizing:border-box;margin:0;padding:0}\n    .sp-ui span,.sp-ui b,.sp-ui em,.sp-ui small,.sp-ui i{font-style:normal}\n    .sp-nav{display:flex;align-items:center;gap:.7em;padding:.5em 1.2em;background:#191c23;border-bottom:1px solid #282c37;white-space:nowrap;overflow:hidden}\n    .sp-logo{font-size:1.4em;font-weight:900;background:#e8eaf0;color:#14161c;border-radius:.3em;padding:.25em .2em;letter-spacing:-.08em}\n    .sp-brand{font-size:1.5em;color:#4f8cff;margin-right:.8em!important}\n    .sp-ui .sp-tab{font-size:1.3em;background:#232733;border:1px solid #2b303d;border-radius:.45em;padding:.55em .7em!important;color:#dce1eb}\n    .sp-ui .sp-user{font-size:1.05em;color:#858b99;margin-left:auto}\n    .sp-ui .on{background:#4f8cff!important;border-color:#4f8cff!important;color:#fff!important}\n    .sp-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(25em,34em);gap:1.6em;padding:1.6em;min-height:54em}\n    .sp-panel{background:#191c23;border:1px solid #282c37;border-radius:.9em;padding:1.6em!important;min-width:0}\n    .sp-ui .sp-input{background:#101115;border:1px solid #2b303d;border-radius:.6em;padding:.9em;color:#777d8b;font-size:1.3em;margin-bottom:.7em}\n    .sp-ui .focus{border-color:#4f8cff}\n    .sp-chips,.sp-methods{display:flex;gap:.6em;flex-wrap:wrap}\n    .sp-chips{margin:.6em 0 1em!important}\n    .sp-chips span{font-size:1.2em;background:#232733;border-radius:2em;padding:.5em 1.1em!important;color:#dce1eb}\n    .sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:1em}\n    .sp-item{display:flex;flex-direction:column;gap:.4em;background:#232733;border:1px solid #2b303d;border-radius:.6em;padding:1.2em!important;min-height:9em}\n    .sp-item b{font-size:1.35em}.sp-item em{font-size:1.35em;color:#4f8cff}.sp-item small{font-size:1.15em;color:#959baa}\n    .sp-cart{display:flex;flex-direction:column}.sp-cart h3{font-size:2.2em;color:inherit;margin-bottom:.6em}\n    .sp-line{display:grid;grid-template-columns:minmax(0,1fr) 2.4em 1.6em 2.4em 7em;align-items:center;text-align:center;padding:.6em 0!important;border-bottom:1px solid #282c37;gap:.2em}\n    .sp-line>*{font-size:1.3em}.sp-line>span:first-child{text-align:left}.sp-line i{font-size:1.4em;width:1.6em;line-height:1.6em;background:#232733;border-radius:.35em}.sp-line b{font-weight:400;text-align:right}\n    .sp-total{display:flex;justify-content:space-between;margin:auto 0 .8em!important;padding-top:1em!important}.sp-total>*{font-size:2em}\n    .sp-methods{margin-bottom:1em!important}.sp-methods span{font-size:1.25em;background:#232733;border-radius:.45em;padding:.65em .9em!important;color:#dce1eb}\n    .sp-ui .sp-btn{font-size:1.3em;text-align:center;border-radius:.5em;padding:.8em;background:#232733;margin-top:.4em;color:#e8eaf0}\n    .sp-ui .sp-btn.on{background:#4f8cff}\n    @media(max-width:900px){.sp-nav{overflow-x:auto}.sp-body{grid-template-columns:1fr;min-height:0}.sp-cart{min-height:30em}.sp-ui{font-size:1.1em}}\n    @media(max-width:520px){.sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-item{min-height:7em}.sp-body{padding:1em;gap:1em}.sp-panel{padding:1em!important}.sp-line{grid-template-columns:minmax(0,1fr) 1.8em 1.2em 1.8em 5em}.sp-methods span{font-size:1.05em}}\n  </style>
 </head>
 <body>
   <header class="topbar">
@@ -92,28 +92,42 @@
         <div class="visual" aria-label="Aperçu illustratif de l'interface sidePos">
           <div class="window">
             <div class="window-top"><i class="win-dot"></i><i class="win-dot"></i><i class="win-dot"></i><span class="window-title">SIDEPOS / CAISSE</span><span class="mono" style="font-size:8px;color:#889184">● LOCAL</span></div>
-            <div class="app-body">
-              <aside class="app-rail"><div class="rail-logo">s.</div><i class="rail-icon active"></i><i class="rail-icon"></i><i class="rail-icon"></i><i class="rail-icon"></i><i class="rail-icon" style="margin-top:auto"></i></aside>
-              <div class="app-main">
-                <div class="app-head"><strong>Vue d'ensemble</strong><span class="app-date">AUJOURD'HUI · 27 DÉC</span></div>
-                <div class="stats">
-                  <div class="stat"><small>Ventes du jour</small><b>48 500 <small>DA</small></b><span>↑ Activité du jour</span></div>
-                  <div class="stat"><small>Transactions</small><b>32</b><span>Tickets validés</span></div>
-                  <div class="stat"><small>Stock faible</small><b>04</b><span>À réapprovisionner</span></div>
-                </div>
-                <div class="pos-content">
-                  <div class="products">
-                    <div class="product"><div class="product-pic"></div><b>Café moulu</b><small>450 DA</small></div>
-                    <div class="product"><div class="product-pic"></div><b>Lait entier</b><small>140 DA</small></div>
-                    <div class="product"><div class="product-pic"></div><b>Huile 1L</b><small>780 DA</small></div>
-                    <div class="product"><div class="product-pic"></div><b>Sucre 1kg</b><small>120 DA</small></div>
-                  </div>
-                  <div class="cart"><div class="cart-head">Panier · 03 articles</div><div class="cart-line"><span>Café moulu × 1</span><b>450</b></div><div class="cart-line"><span>Lait entier × 2</span><b>280</b></div><div class="cart-line"><span>Sucre 1kg × 1</span><b>120</b></div><div class="cart-total"><span>Total</span><span>850 DA</span></div><div class="pay">ENCAISSER →</div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="floating-tag"><i class="pulse"></i><div><b>Vos données restent locales</b><small>SQLITE · OFFLINE FIRST</small></div></div>
+
+<div class="sp">
+  <div class="sp-ui">
+    <header class="sp-nav">
+      <span class="sp-logo">SP</span><strong class="sp-brand">sidePos</strong>
+      <span class="sp-tab on" data-ui="checkout">Checkout</span><span class="sp-tab" data-ui="products">Products</span><span class="sp-tab" data-ui="history">History</span><span class="sp-tab" data-ui="customers">Customers</span><span class="sp-tab" data-ui="purchasing">Purchasing</span><span class="sp-tab" data-ui="reports">Reports</span><span class="sp-tab" data-ui="settings">Settings</span><span class="sp-tab" data-ui="users">Users</span><span class="sp-tab" data-ui="audit">Audit</span>
+      <span class="sp-user">zen (owner) • offline</span><span class="sp-tab" data-ui="logout">Log out</span>
+    </header>
+
+    <div class="sp-body">
+      <section class="sp-panel">
+        <div class="sp-input focus" data-ui="scan">Scan barcode / SKU and press Enter</div>
+        <div class="sp-input" data-ui="search">Search products…</div>
+        <div class="sp-chips"><span class="on" data-ui="all">All</span><span data-ui="grocery">Épicerie</span><span data-ui="other">Other</span></div>
+        <div class="sp-grid">
+          <div class="sp-item"><b>Café moulu</b><em>450.00</em><small data-ui="stock18">stock 18</small></div>
+          <div class="sp-item"><b>Lait entier</b><em>140.00</em><small data-ui="stock42">stock 42</small></div>
+          <div class="sp-item"><b>Huile 1L</b><em>780.00</em><small data-ui="stock7">stock 7</small></div>
+          <div class="sp-item"><b>Sucre 1kg</b><em>120.00</em><small data-ui="stock25">stock 25</small></div>
+        </div>
+      </section>
+
+      <aside class="sp-panel sp-cart">
+        <h3 data-ui="cart">Cart</h3>
+        <div class="sp-line"><span>Café moulu</span><i>−</i><span>1</span><i>+</i><b>450.00</b></div>
+        <div class="sp-line"><span>Lait entier</span><i>−</i><span>2</span><i>+</i><b>280.00</b></div>
+        <div class="sp-line"><span>Sucre 1kg</span><i>−</i><span>1</span><i>+</i><b>120.00</b></div>
+        <div class="sp-total"><span data-ui="total">Total</span><b>850.00 DA</b></div>
+        <div class="sp-methods"><span class="on" data-ui="cash">Cash</span><span data-ui="card">Card</span><span data-ui="split">Split</span><span data-ui="account">On account</span></div>
+        <div class="sp-input" data-ui="received">Cash received (blank = exact)</div>
+        <div class="sp-btn on" data-ui="charge">Charge 850.00 DA</div>
+        <div class="sp-btn" data-ui="clear">Clear</div>
+      </aside>
+    </div>
+  </div>
+</div>\n          <div class="floating-tag"><i class="pulse"></i><div><b>Vos données restent locales</b><small>SQLITE · OFFLINE FIRST</small></div></div>
         </div>
       </div>
     </section>
