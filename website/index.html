@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f4ef">
+  <meta name="theme-color" content="#f7f8fb">
   <meta name="description" content="sidePos — caisse enregistreuse légère, rapide et hors ligne. Le point de vente moderne, construit en Rust pour les commerces algériens.">
   <title>sidePos — La caisse. Sans le poids.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@knadh/oat/oat.min.css">
   <style>
-    :root{color-scheme:light;--paper:#f4f4ef;--ink:#171916;--muted:#70766d;--line:#d9ddd3;--lime:#c6f36a;--lime-dark:#a5d94b;--panel:#20241f;--white:#fff;--radius:22px;font-family:Manrope,system-ui,sans-serif}
+    :root{color-scheme:light;--paper:#f7f8fb;--ink:#171b25;--muted:#687386;--line:#e0e5ee;--lime:#4f8cff;--lime-dark:#3979ef;--panel:#181b22;--white:#fff;--radius:22px;font-family:Manrope,system-ui,sans-serif}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.mono{font-family:"DM Mono",monospace}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
     .topbar{height:76px;display:flex;align-items:center;border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:28px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-1px}.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center;color:var(--lime);font-size:17px}.nav-links{display:flex;align-items:center;gap:30px;color:#596057;font-size:13px;font-weight:700}.nav-links a:hover{color:var(--ink)}.nav-right{display:flex;align-items:center;gap:14px}.lang{font:11px "DM Mono",monospace;color:var(--muted);letter-spacing:.08em}.nav-cta,.button{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:12px 17px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:10px;transition:transform .2s,background .2s}.nav-cta:hover,.button:hover{transform:translateY(-2px);background:#333a31}.button.lime{background:var(--lime);color:var(--ink);border-color:var(--lime)}.button.lime:hover{background:var(--lime-dark)}.button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.button.ghost:hover{border-color:var(--ink);background:transparent}.arrow{font-size:16px}.menu-toggle{display:none;background:none;border:0;font-size:22px}
     .hero{padding:84px 0 76px;position:relative;overflow:hidden}.hero-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:58px;align-items:center}.eyebrow{font:11px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.13em;color:#66705f;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:22px;height:1px;background:var(--lime-dark)}h1{font-size:clamp(54px,7vw,88px);line-height:.99;letter-spacing:-.075em;margin:25px 0 22px;font-weight:800;max-width:600px}h1 em{font-style:normal;color:#779c37}.hero-copy{font-size:16px;line-height:1.8;color:#62695f;max-width:460px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.hero-meta{display:flex;align-items:center;gap:18px;margin-top:34px;color:#6d746a;font:10px "DM Mono",monospace;text-transform:uppercase;letter-spacing:.06em}.dot{width:6px;height:6px;border-radius:50%;background:#9ccf4c;display:inline-block;margin-right:7px}
@@ -27,7 +27,46 @@
     @media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:54px}.hero-copy{max-width:560px}.visual{max-width:700px;width:100%;margin:0 auto}.speed-grid,.local-grid{grid-template-columns:1fr;gap:42px}.feature-grid{grid-template-columns:repeat(2,1fr)}.section-head{align-items:start;flex-direction:column}.section-head p{max-width:500px}.faq-grid{grid-template-columns:1fr;gap:25px}}
     @media(max-width:640px){.wrap{width:min(100% - 32px,1160px)}.topbar{height:66px}.nav-links{display:none;position:absolute;top:65px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);padding:18px 24px;z-index:5;flex-direction:column;align-items:flex-start;gap:18px}.nav-links.open{display:flex}.menu-toggle{display:block}.nav-cta{display:none}.hero{padding:64px 0 56px}h1{font-size:58px}.hero-copy{font-size:14px}.hero-meta{flex-wrap:wrap;gap:10px}.app-body{grid-template-columns:42px 1fr;min-height:300px}.app-main{padding:15px 12px}.stats{gap:5px}.stat{padding:8px}.stat b{font-size:13px}.pos-content{grid-template-columns:1fr}.cart{display:none}.floating-tag{right:-4px;bottom:-15px}.ticker-inner{justify-content:flex-start;gap:35px}.ticker-inner span:nth-child(n+3){display:none}section{padding:72px 0}.feature-grid{grid-template-columns:1fr}.feature{min-height:unset}.speed-grid{gap:30px}.terminal{padding:17px}.terminal-line{font-size:9px}.workflow{grid-template-columns:repeat(2,1fr);row-gap:30px}.local-card{padding:20px}.local-card .arabic{font-size:25px}.cta-panel{padding:30px 24px;align-items:flex-start;flex-direction:column}.footer-row{align-items:flex-start;flex-direction:column}.footer-links{flex-wrap:wrap}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
-  </style>
+
+    :root{color-scheme:light;--surface:#fff;--surface-soft:#f0f3f9;--accent:#4f8cff;--accent-soft:#e9f1ff;--shadow:0 28px 80px rgba(28,45,75,.12)}
+    html[data-theme="dark"]{color-scheme:dark;--paper:#0f1115;--ink:#e8eaf0;--muted:#8b93a5;--line:#2a2f3a;--surface:#181b22;--surface-soft:#202531;--accent:#4f8cff;--accent-soft:rgba(79,140,255,.14);--shadow:0 28px 80px rgba(0,0,0,.4)}
+    html[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+    html[data-theme="dark"] .topbar,html[data-theme="dark"] .nav-links{background:var(--paper);border-color:var(--line)}
+    html[data-theme="dark"] .nav-links,html[data-theme="dark"] .hero-copy,html[data-theme="dark"] .section-head p,html[data-theme="dark"] .feature p,html[data-theme="dark"] .step p,html[data-theme="dark"] .local p,html[data-theme="dark"] .faq-intro,html[data-theme="dark"] .faq-list details p{color:var(--muted)}
+    html[data-theme="dark"] .feature,html[data-theme="dark"] .local-card{background:var(--surface);border-color:var(--line)}
+    html[data-theme="dark"] .local{background:#151a24}
+    html[data-theme="dark"] .local-card .translation,html[data-theme="dark"] .pill{color:#aab5c8}
+    html[data-theme="dark"] .pill{border-color:var(--line)}
+    html[data-theme="dark"] .window{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
+    html[data-theme="dark"] .window-top{background:#202531;border-color:var(--line)}
+    html[data-theme="dark"] .app-main{background:#181b22;color:#e8eaf0}
+    html[data-theme="dark"] .stat,html[data-theme="dark"] .product{background:#1d222c;border-color:#303847}
+    html[data-theme="dark"] .stat small,html[data-theme="dark"] .product small,html[data-theme="dark"] .cart-line{color:#9aa5b8}
+    html[data-theme="dark"] .cart{background:#202531;color:#e8eaf0}
+    html[data-theme="dark"] .cart-total{border-color:#394253}
+    html[data-theme="dark"] .floating-tag{background:#202531;border-color:#394253;color:#e8eaf0}
+    html[data-theme="dark"] .floating-tag small{color:#9aa5b8}
+    html[data-theme="dark"] .ticker{background:#181b22}
+    html[data-theme="dark"] .cta-panel{background:#1b3154;color:#f5f8ff}
+    html[data-theme="dark"] .cta-panel p{color:#c3d6f7}
+    html[data-theme="dark"] .button.ghost{color:var(--ink);border-color:var(--line)}
+    html[data-theme="dark"] .button.ghost:hover{border-color:var(--accent)}
+    html[data-theme="dark"] footer{border-color:var(--line)}
+    html[data-theme="dark"] .nav-cta,html[data-theme="dark"] .button:not(.lime){background:#252c38;border-color:#3b4659;color:#f2f5fb}
+    html[data-theme="dark"] .button.lime{background:var(--accent);border-color:var(--accent);color:#fff}
+    html[data-theme="dark"] .brand-mark,html[data-theme="dark"] .rail-logo{background:var(--accent);color:#fff}
+    html[data-theme="dark"] .speed{background:#181b22}
+    .controls{display:flex;align-items:center;gap:8px}.language-control select{appearance:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 11px;font:10px "DM Mono",monospace;cursor:pointer}.theme-toggle{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:17px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    html[dir="rtl"] body{font-family:"Noto Sans Arabic",Manrope,system-ui,sans-serif}
+    html[dir="rtl"] .hero-grid,html[dir="rtl"] .speed-grid,html[dir="rtl"] .local-grid,html[dir="rtl"] .faq-grid{direction:rtl}
+    html[dir="rtl"] .hero-actions,html[dir="rtl"] .hero-meta,html[dir="rtl"] .ticker-inner,html[dir="rtl"] .workflow,html[dir="rtl"] .feature-grid{direction:rtl}
+    html[dir="rtl"] .eyebrow{flex-direction:row-reverse}
+    html[dir="rtl"] .app-head,html[dir="rtl"] .cart-line,html[dir="rtl"] .cart-total{direction:rtl}
+    html[dir="rtl"] .floating-tag{right:auto;left:-20px}
+    html[dir="rtl"] .cta-panel,html[dir="rtl"] .footer-row{direction:rtl}
+    html[dir="rtl"] .section-head{direction:rtl}
+    @media(max-width:640px){.controls{gap:5px}.language-control select{padding:8px}.theme-toggle{width:33px;height:33px}html[dir="rtl"] .floating-tag{left:-4px}}
+\n  </style>
 </head>
 <body>
   <header class="topbar">
@@ -36,7 +75,7 @@
       <nav class="nav-links" id="navLinks" aria-label="Navigation principale">
         <a href="#features">Fonctionnalités</a><a href="#performance">Pourquoi sidePos</a><a href="#workflow">Au quotidien</a><a href="#faq">FAQ</a>
       </nav>
-      <div class="nav-right"><span class="lang">DZ / DA</span><a class="nav-cta" href="https://github.com/medragneel/sidepos-rs/releases">Découvrir sidePos <span class="arrow">↗</span></a><button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button></div>
+      <div class="nav-right"><div class="controls"><label class="language-control"><span class="sr-only">Language</span><select id="languageSelect" aria-label="Select language"><option value="fr">FR</option><option value="ar">عربي</option><option value="en">EN</option></select></label><button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button></div><a class="nav-cta" href="https://github.com/medragneel/sidepos-rs/releases">Découvrir sidePos <span class="arrow">↗</span></a><button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button></div>
     </div>
   </header>
 
@@ -166,6 +205,117 @@
       toggle?.setAttribute('aria-expanded', 'false');
       if (toggle) toggle.textContent = '☰';
     }));
-  </script>
-</body>
+
+    const translations = {
+      en: {
+        "Fonctionnalités":"Features","Pourquoi sidePos":"Why sidePos","Au quotidien":"Everyday workflow","FAQ":"FAQ",
+        "Découvrir sidePos":"Discover sidePos","Point de vente · Nouvelle génération":"Point of sale · Next generation",
+        "La caisse.":"The checkout.","Sans le ":"Without the ","poids.":"weight.",
+        "Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.":"A modern, fast and easy-to-use point of sale. Built with Rust, designed to work offline and keep your data where it belongs: with you.",
+        "Explorer sidePos":"Explore sidePos","Voir les fonctionnalités":"Explore features","Hors ligne par défaut":"Offline by default","Conçu pour les commerces":"Built for businesses",
+        "Vue d'ensemble":"Overview","AUJOURD'HUI · 27 DÉC":"TODAY · 27 DEC","Ventes du jour":"Today's sales","↑ Activité du jour":"↑ Today's activity","Transactions":"Transactions","Tickets validés":"Completed sales","Stock faible":"Low stock","À réapprovisionner":"Restock needed","Panier · 03 articles":"Cart · 03 items","ENCAISSER →":"CHECKOUT →","Vos données restent locales":"Your data stays local",
+        "Construit en Rust":"Built with Rust","SQLite local":"Local SQLite","Pas de connexion requise":"No internet required","Paiements en DA":"Payments in DZD",
+        "Tout ce qu'il faut. Rien de superflu.":"Everything you need. Nothing you don't.","Le quotidien du commerce, bien maîtrisé.":"Everyday retail, made simple.","De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.":"From checkout to stock tracking, sidePos brings essential tools together in one clear interface.",
+        "Encaissement fluide":"Fast checkout","Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.":"Find products, build a cart and accept cash, card or split payments.",
+        "Produits & stock":"Products & inventory","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.":"Manage SKUs, barcodes, categories, prices, costs and low-stock thresholds.",
+        "Historique & remboursements":"History & refunds","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.":"Find sales, review receipts and process partial or full refunds.",
+        "Rapports utiles":"Useful reports","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.":"Track revenue, margins, category sales, VAT and daily performance.",
+        "Équipe & sessions":"Team & shifts","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.":"Manage roles, access and cashier shifts with cash difference tracking.",
+        "Sauvegardes locales":"Local backups","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.":"Create and restore verified backups. Your data doesn't depend on the cloud.",
+        "Léger par conception":"Lightweight by design","La vitesse n'est pas une option.":"Speed isn't optional.","C'est la base.":"It's the foundation.",
+        "sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.":"sidePos is built with Rust and a local SQLite database. No remote server to wait for: your checkout runs directly on your computer.",
+        "Architecture locale, pensée offline-first":"Local, offline-first architecture","Transactions de vente atomiques":"Atomic sales transactions","Pas de dépendance à une connexion internet":"No internet connection required","Code optimisé pour une distribution légère":"Designed for a lightweight footprint",
+        "Simple comme votre métier":"As simple as your work","Du premier article au ticket.":"From first item to receipt.","Un flux de travail direct, sans étapes inutiles.":"A straightforward workflow, without unnecessary steps.",
+        "Ajoutez vos produits":"Add your products","Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.":"Import your CSV catalogue or add products, prices and quantities.",
+        "Ouvrez la caisse":"Open the register","Connectez-vous avec votre profil et démarrez votre session de vente.":"Sign in with your profile and start your sales shift.",
+        "Encaissez":"Make a sale","Ajoutez les articles, appliquez une remise autorisée et choisissez le paiement.":"Add items, apply an allowed discount and choose a payment method.",
+        "Suivez l'activité":"Track activity","Consultez les ventes, les rapports et gardez une sauvegarde à portée de main.":"Review sales and reports, and keep a backup close at hand.",
+        "Pensé pour ici":"Made for local businesses","Le commerce local mérite un outil moderne.":"Local businesses deserve modern tools.","Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.":"A register built for everyday business: prices in dinars, CSV exports compatible with French Excel, VAT support and offline operation.",
+        "Voir le projet sur GitHub":"View the project on GitHub","Vendez, encaissez et suivez votre activité. Tout simplement.":"Sell, check out and keep track of your business. Simply.",
+        "Questions fréquentes":"Frequently asked questions","Avant de commencer.":"Before you begin.","Les réponses essentielles pour comprendre comment sidePos fonctionne.":"The essentials to understand how sidePos works.",
+        "Est-ce que sidePos fonctionne sans internet ?":"Does sidePos work without internet?","Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.":"Yes. sidePos is designed offline-first. Sales and data are stored locally in an SQLite database on your computer. No internet connection is needed to check out.",
+        "Où sont stockées mes données ?":"Where is my data stored?","Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.":"On your device, in sidePos's local database. You can create verified backups and restore them from settings.",
+        "Quels moyens de paiement sont pris en charge ?":"Which payment methods are supported?","Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.":"Cash, card and split payments. The default currency is the Algerian dinar (DZD), and it can be changed in settings.",
+        "Est-ce adapté à une petite boutique ?":"Is it suitable for a small shop?","sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Vous pouvez consulter le dépôt pour suivre l'état du projet.":"sidePos includes essential point-of-sale features: products, inventory, checkout, history, reports, users and backups. Check the repository for the project's current status.",
+        "Sur quels systèmes peut-il fonctionner ?":"Which operating systems does it support?","Le projet vise les environnements desktop Linux, Windows et macOS. Consultez le dépôt et les notes de publication pour les versions et instructions d'installation disponibles.":"The project targets Linux, Windows and macOS desktop environments. Check the repository and release notes for available builds and installation instructions.",
+        "Moins d'attente. Plus de commerce.":"Less waiting. More business.","Découvrez sidePos, explorez le code et suivez les prochaines versions.":"Discover sidePos, explore the code and follow upcoming releases."
+      },
+      ar: {
+        "Fonctionnalités":"المميزات","Pourquoi sidePos":"لماذا sidePos؟","Au quotidien":"في عملك اليومي","FAQ":"الأسئلة الشائعة",
+        "Découvrir sidePos":"اكتشف sidePos","Point de vente · Nouvelle génération":"نظام نقاط البيع · جيل جديد",
+        "La caisse.":"نقطة البيع.","Sans le ":"بلا ","poids.":"تعقيد.",
+        "Une caisse moderne, rapide et simple à utiliser. Construite en Rust, pensée pour fonctionner hors ligne et garder vos données là où elles doivent être : chez vous.":"نظام بيع حديث وسريع وسهل الاستخدام، مبني بلغة Rust ليعمل دون إنترنت ويحفظ بياناتك على جهازك.",
+        "Explorer sidePos":"جرّب sidePos","Voir les fonctionnalités":"اكتشف المميزات","Hors ligne par défaut":"يعمل دون إنترنت","Conçu pour les commerces":"مصمم للتجار",
+        "Vue d'ensemble":"نظرة عامة","AUJOURD'HUI · 27 DÉC":"اليوم · 27 ديسمبر","Ventes du jour":"مبيعات اليوم","↑ Activité du jour":"↑ نشاط اليوم","Transactions":"العمليات","Tickets validés":"عمليات مكتملة","Stock faible":"مخزون منخفض","À réapprovisionner":"يحتاج إلى إعادة التموين","Panier · 03 articles":"السلة · 3 منتجات","ENCAISSER →":"إتمام البيع →","Vos données restent locales":"بياناتك تبقى على جهازك",
+        "Construit en Rust":"مبني بلغة Rust","SQLite local":"قاعدة SQLite محلية","Pas de connexion requise":"لا يحتاج إلى الإنترنت","Paiements en DA":"الدفع بالدينار",
+        "Tout ce qu'il faut. Rien de superflu.":"كل ما تحتاجه. دون إضافات غير ضرورية.","Le quotidien du commerce, bien maîtrisé.":"إدارة يومية أسهل لتجارتك.","De l'encaissement au suivi du stock, sidePos rassemble les outils essentiels dans une interface claire.":"من تسجيل المبيعات إلى متابعة المخزون، يجمع sidePos الأدوات الأساسية في واجهة واضحة.",
+        "Encaissement fluide":"بيع سريع وسهل","Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.":"ابحث عن المنتج، أضفه إلى السلة، ثم اقبل الدفع نقداً أو بالبطاقة أو بالطريقتين.",
+        "Produits & stock":"المنتجات والمخزون","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.":"إدارة المنتجات والباركود والتصنيفات والأسعار والتكلفة وحدود المخزون.",
+        "Historique & remboursements":"سجل المبيعات والاسترجاع","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.":"راجع المبيعات والفواتير ونفّذ عمليات الاسترجاع الجزئي أو الكامل.",
+        "Rapports utiles":"تقارير مفيدة","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.":"تابع رقم الأعمال والهامش والمبيعات حسب التصنيف والضريبة والأداء اليومي.",
+        "Équipe & sessions":"الفريق والورديات","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.":"نظّم صلاحيات المستخدمين وورديات الصندوق وتابع الفروقات النقدية.",
+        "Sauvegardes locales":"نسخ احتياطية محلية","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud.":"أنشئ نسخاً احتياطية موثوقة واستعدها. بياناتك لا تعتمد على التخزين السحابي.",
+        "Léger par conception":"خفيف من الأساس","La vitesse n'est pas une option.":"السرعة ليست خياراً إضافياً.","C'est la base.":"بل هي الأساس.",
+        "sidePos est construit en Rust avec une base SQLite locale. Pas de serveur distant à attendre pour vendre : votre caisse fonctionne directement sur votre ordinateur.":"تم بناء sidePos بلغة Rust مع قاعدة بيانات SQLite محلية. لا حاجة لانتظار خادم بعيد؛ يعمل نظام البيع مباشرة على حاسوبك.",
+        "Architecture locale, pensée offline-first":"بنية محلية تعمل دون إنترنت","Transactions de vente atomiques":"عمليات بيع موثوقة","Pas de dépendance à une connexion internet":"لا يعتمد على اتصال الإنترنت","Code optimisé pour une distribution légère":"مصمم ليكون خفيفاً",
+        "Simple comme votre métier":"ببساطة تناسب عملك","Du premier article au ticket.":"من أول منتج إلى الفاتورة.","Un flux de travail direct, sans étapes inutiles.":"خطوات واضحة دون تعقيد غير ضروري.",
+        "Ajoutez vos produits":"أضف منتجاتك","Importez votre catalogue CSV ou ajoutez vos articles, prix et quantités.":"استورد قائمة منتجاتك بصيغة CSV أو أضف المنتجات والأسعار والكميات.",
+        "Ouvrez la caisse":"افتح الصندوق","سجّل الدخول بحسابك وابدأ وردية البيع.":"سجّل الدخول بحسابك وابدأ وردية البيع.",
+        "Encaissez":"سجّل عملية البيع","أضف المنتجات وطبّق التخفيض المسموح واختر طريقة الدفع.":"أضف المنتجات وطبّق التخفيض المسموح واختر طريقة الدفع.",
+        "Suivez l'activité":"تابع نشاطك","راجع المبيعات والتقارير واحتفظ بنسخة احتياطية قريبة.":"راجع المبيعات والتقارير واحتفظ بنسخة احتياطية قريبة.",
+        "Pensé pour ici":"مصمم للسوق المحلي","Le commerce local mérite un outil moderne.":"التجارة المحلية تستحق أدوات حديثة.","Une caisse qui parle le langage du quotidien : prix en dinars, exports adaptés à Excel français, gestion de TVA et fonctionnement sans internet.":"نظام بيع يناسب احتياجاتك اليومية: الأسعار بالدينار، تصدير ملفات متوافقة مع Excel الفرنسي، إدارة الضريبة والعمل دون إنترنت.",
+        "Voir le projet sur GitHub":"اطّلع على المشروع في GitHub","Vendez, encaissez et suivez votre activité. Tout simplement.":"بع، اقبض وتابع نشاطك التجاري بكل بساطة.",
+        "Questions fréquentes":"أسئلة شائعة","Avant de commencer.":"قبل أن تبدأ.","Les réponses essentielles pour comprendre comment sidePos fonctionne.":"إجابات تساعدك على فهم طريقة عمل sidePos.",
+        "Est-ce que sidePos fonctionne sans internet ?":"هل يعمل sidePos دون إنترنت؟","Oui. sidePos est conçu offline-first. Les ventes et les données sont stockées localement dans une base SQLite sur votre ordinateur. Aucune connexion internet n'est nécessaire pour encaisser.":"نعم. صُمم sidePos ليعمل دون إنترنت. تُحفظ المبيعات والبيانات محلياً في قاعدة SQLite على حاسوبك، ولا تحتاج إلى اتصال لإتمام البيع.",
+        "Où sont stockées mes données ?":"أين تُحفظ بياناتي؟","Sur votre appareil, dans la base de données locale de sidePos. Vous pouvez créer des sauvegardes vérifiées et les restaurer depuis les paramètres.":"تُحفظ على جهازك في قاعدة بيانات sidePos المحلية. يمكنك إنشاء نسخ احتياطية واستعادتها من الإعدادات.",
+        "Quels moyens de paiement sont pris en charge ?":"ما طرق الدفع المدعومة؟","Espèces, carte et paiement mixte. La devise affichée par défaut est le dinar algérien (DA), et elle peut être modifiée dans les paramètres.":"الدفع نقداً أو بالبطاقة أو بالطريقتين معاً. العملة الافتراضية هي الدينار الجزائري (دج)، ويمكن تغييرها من الإعدادات.",
+        "Est-ce adapté à une petite boutique ?":"هل يناسب المحلات الصغيرة؟","sidePos inclut les fonctions essentielles d'un point de vente : produits, stock, encaissement, historique, rapports, utilisateurs et sauvegardes. Vous pouvez consulter le dépôt pour suivre l'état du projet.":"يتضمن sidePos الوظائف الأساسية: المنتجات والمخزون والمبيعات والسجل والتقارير والمستخدمين والنسخ الاحتياطية. راجع المستودع لمعرفة حالة المشروع.",
+        "Sur quels systèmes peut-il fonctionner ?":"ما أنظمة التشغيل المدعومة؟","Le projet vise les environnements desktop Linux, Windows et macOS. Consultez le dépôt et les notes de publication pour les versions et instructions d'installation disponibles.":"يستهدف المشروع أنظمة Linux وWindows وmacOS. راجع المستودع وإصدارات المشروع لمعرفة النسخ المتاحة وطريقة التثبيت.",
+        "Moins d'attente. Plus de commerce.":"انتظار أقل. تجارة أكثر.","Découvrez sidePos, explorez le code et suivez les prochaines versions.":"اكتشف sidePos وتعرّف على الكود وتابع الإصدارات القادمة."
+      }
+    };
+    const languageSelect = document.getElementById('languageSelect');
+    const originalText = new Map();
+    const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const value = node.nodeValue.trim();
+      if (value) originalText.set(node, value);
+    }
+    const special = {
+      en: {h1:'The checkout.<br>Without the <em>weight.</em>'},
+      ar: {h1:'نظام بيع<br><em>بلا تعقيد.</em>'},
+      fr: {h1:'La caisse.<br>Sans le <em>poids.</em>'}
+    };
+    function setLanguage(lang) {
+      const dict = translations[lang] || {};
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.documentElement.style.fontFamily = lang === 'ar' ? '"Noto Sans Arabic", Manrope, system-ui, sans-serif' : 'Manrope, system-ui, sans-serif';
+      document.querySelector('h1').innerHTML = special[lang].h1;
+      for (const [textNode, original] of originalText) {
+        const translated = dict[original];
+        if (translated) textNode.nodeValue = textNode.nodeValue.replace(original, translated);
+        else textNode.nodeValue = original;
+      }
+      document.querySelectorAll('.nav-links a').forEach((a,i) => {
+        const labels = {fr:['Fonctionnalités','Pourquoi sidePos','Au quotidien','FAQ'],en:['Features','Why sidePos','Everyday workflow','FAQ'],ar:['المميزات','لماذا sidePos؟','في عملك اليومي','الأسئلة الشائعة']};
+        a.textContent = labels[lang][i];
+      });
+      document.querySelectorAll('.button.lime,.nav-cta').forEach(el => el.innerHTML = lang==='ar'?'اكتشف sidePos <span class="arrow">↗</span>':lang==='en'?'Explore sidePos <span class="arrow">↗</span>':'Explorer sidePos <span class="arrow">↗</span>');
+      document.querySelectorAll('.button.ghost').forEach(el=>el.innerHTML=lang==='ar'?'اكتشف المميزات <span class="arrow">↓</span>':lang==='en'?'Explore features <span class="arrow">↓</span>':'Voir les fonctionnalités <span class="arrow">↓</span>');
+      document.querySelectorAll('.feature h3').forEach((el,i)=>{const a={fr:['Encaissement fluide','Produits & stock','Historique & remboursements','Rapports utiles','Équipe & sessions','Sauvegardes locales'],en:['Fast checkout','Products & inventory','History & refunds','Useful reports','Team & shifts','Local backups'],ar:['بيع سريع وسهل','المنتجات والمخزون','سجل المبيعات والاسترجاع','تقارير مفيدة','الفريق والورديات','نسخ احتياطية محلية']};el.textContent=a[lang][i]});
+      document.querySelectorAll('.feature p').forEach((el,i)=>{const a={fr:["Recherchez un produit, composez le panier et encaissez en espèces, carte ou paiement mixte.","Gérez références, codes-barres, catégories, prix, coûts et seuils de stock faible.","Retrouvez les ventes, consultez les tickets et traitez les remboursements partiels ou complets.","Suivez chiffre d'affaires, marges, ventes par catégorie, TVA et performances quotidiennes.","Organisez les rôles, les accès et les sessions de caisse avec suivi des écarts.","Créez et restaurez des sauvegardes vérifiées. Vos données ne dépendent pas d'un cloud."],en:["Find products, build a cart and accept cash, card or split payments.","Manage SKUs, barcodes, categories, prices, costs and low-stock thresholds.","Find sales, review receipts and process partial or full refunds.","Track revenue, margins, category sales, VAT and daily performance.","Manage roles, access and cashier shifts with cash difference tracking.","Create and restore verified backups. Your data doesn't depend on the cloud."],ar:["ابحث عن المنتج وأضفه إلى السلة واقبل الدفع نقداً أو بالبطاقة أو بالطريقتين.","إدارة المنتجات والباركود والتصنيفات والأسعار والتكلفة وحدود المخزون.","راجع المبيعات والفواتير ونفّذ عمليات الاسترجاع الجزئي أو الكامل.","تابع رقم الأعمال والهامش والمبيعات حسب التصنيف والضريبة والأداء اليومي.","نظّم صلاحيات المستخدمين وورديات الصندوق وتابع الفروقات النقدية.","أنشئ نسخاً احتياطية موثوقة واستعدها. بياناتك لا تعتمد على التخزين السحابي."]};el.textContent=a[lang][i]});
+      document.querySelectorAll('.step h3').forEach((el,i)=>{const a={fr:['Ajoutez vos produits','Ouvrez la caisse','Encaissez','Suivez l’activité'],en:['Add your products','Open the register','Make a sale','Track activity'],ar:['أضف منتجاتك','افتح الصندوق','سجّل عملية البيع','تابع نشاطك']};el.textContent=a[lang][i]});
+      languageSelect.value=lang;
+      localStorage.setItem('sidepos-language',lang);
+    }
+    languageSelect.addEventListener('change',e=>setLanguage(e.target.value));
+    setLanguage(localStorage.getItem('sidepos-language') || 'fr');
+
+    const themeToggle=document.getElementById('themeToggle');
+    function setTheme(theme){document.documentElement.dataset.theme=theme;themeToggle.textContent=theme==='dark'?'☀':'◐';themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');localStorage.setItem('sidepos-theme',theme)}
+    setTheme(localStorage.getItem('sidepos-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+    themeToggle.addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+  </script></body>
 </html>
