@@ -78,22 +78,33 @@ jobs:
           path: sidepos-windows-portable.zip
 
   macos:
-    strategy:
-      matrix:
-        os: [macos-latest, macos-15-intel]   # Apple Silicon and Intel
-    runs-on: ${{ matrix.os }}
+    # One Intel runner builds both Macs: the Apple Silicon runners are often queued or unavailable,
+    # and Rust cross-compiles to arm64 with the same Xcode tools. Tests run natively (Intel);
+    # the arm64 build is compiled and packaged but not run in CI.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p sidepos-core
-      - name: Build release binary
+      - name: Build Intel (x86_64)
         run: cargo build --release -p sidepos-app
-      - name: Build .app and .dmg
-        run: installer/make-dmg.sh ${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}
+      - name: Build Apple Silicon (arm64)
+        run: cargo build --release -p sidepos-app --target aarch64-apple-darwin
+      - name: Package both DMGs
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          installer/make-dmg.sh x86_64 target/release/sidepos
+          installer/make-dmg.sh arm64 target/aarch64-apple-darwin/release/sidepos
+      - name: Check the arm64 DMG really contains an arm64 binary
+        run: |
+          hdiutil attach dist/sidePos-*-macos-arm64.dmg -mountpoint /tmp/arm -nobrowse -quiet
+          lipo -archs /tmp/arm/sidePos.app/Contents/MacOS/sidepos | grep -q arm64
+          hdiutil detach /tmp/arm -quiet
       - uses: actions/upload-artifact@v4
         with:
-          name: sidepos-macos-${{ matrix.os }}
+          name: sidepos-macos
           path: dist/*.dmg

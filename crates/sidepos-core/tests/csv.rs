@@ -113,10 +113,10 @@ fn sales_export_lists_sales_with_status_cashier_and_refunds() {
     let db = db_with_sales();
     let t = text(&db.export_sales_csv("2000-01-01", "2999-12-31", CsvFormat::STANDARD).unwrap()[3..]);
     let lines: Vec<&str> = t.trim_end().split("\r\n").collect();
-    assert_eq!(lines[0], "date,time,receipt,status,cashier,total,cash,card,profit,refunded");
+    assert_eq!(lines[0], "date,time,receipt,status,cashier,total,cash,card,credit,profit,refunded");
     assert_eq!(lines.len(), 3, "{t}");
-    assert!(lines[1].contains(",R00000001,completed,Owner,20.00,20.00,0.00,12.00,0.00"), "{}", lines[1]);
-    assert!(lines[2].contains(",R00000002,refunded,Owner,10.00,10.00,0.00,6.00,10.00"), "{}", lines[2]);
+    assert!(lines[1].contains(",R00000001,completed,Owner,20.00,20.00,0.00,0.00,12.00,0.00"), "{}", lines[1]);
+    assert!(lines[2].contains(",R00000002,refunded,Owner,10.00,10.00,0.00,0.00,6.00,10.00"), "{}", lines[2]);
     // Out-of-range dates give just the header.
     let empty = text(&db.export_sales_csv("2000-01-01", "2000-01-02", CsvFormat::STANDARD).unwrap()[3..]);
     assert_eq!(empty.trim_end().split("\r\n").count(), 1);
@@ -131,9 +131,9 @@ fn sale_lines_and_summary_exports() {
     assert!(lines[1].ends_with(";Alpha;2;10,00;0,00;20,00;4,00;12,00"), "{}", lines[1]);
     let s = text(&db.export_summary_csv(Grain::Day, CsvFormat::STANDARD).unwrap()[3..]);
     let sl: Vec<&str> = s.trim_end().split("\r\n").collect();
-    assert_eq!(sl[0], "period,sales,revenue,profit,cash,card,refunded");
+    assert_eq!(sl[0], "period,sales,revenue,profit,cash,card,credit,refunded");
     assert_eq!(sl.len(), 2);
-    assert!(sl[1].ends_with(",1,20.00,12.00,20.00,0.00,10.00"), "{}", sl[1]);
+    assert!(sl[1].ends_with(",1,20.00,12.00,20.00,0.00,0.00,10.00"), "{}", sl[1]);
 }
 
 #[test]

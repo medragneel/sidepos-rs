@@ -280,3 +280,26 @@ fn roles_can_only_do_what_they_are_allowed_to() {
     db.login("boss", "1234").unwrap();
     assert!(db.adjust_debt(cid, -500, "gift").is_ok());
 }
+
+#[test]
+fn period_report_and_csv_show_credit_so_revenue_adds_up() {
+    use sidepos_core::reports::Grain;
+    let mut db = Database::open_in_memory().unwrap();
+    let pid = db.add_product(NewProduct { sku: "A".into(), barcode: None, name: "A".into(), price: 1000, cost: 400, stock: 50, low_stock_threshold: 0 }).unwrap();
+    let cid = db.add_customer(&NewCustomer { name: "Ahmed".into(), ..Default::default() }).unwrap();
+    db.checkout(CheckoutRequest { idempotency_key: "a".into(), lines: vec![CartLine { product_id: pid, qty: 2, discount: 0 }], payments: vec![PaymentInput { method: PaymentMethod::Cash, amount: 2000 }] }).unwrap();
+    db.checkout_on_credit(
+        CheckoutRequest { idempotency_key: "b".into(), lines: vec![CartLine { product_id: pid, qty: 3, discount: 0 }], payments: vec![PaymentInput { method: PaymentMethod::Cash, amount: 500 }] },
+        cid,
+        2500,
+    )
+    .unwrap();
+    let d = &db.period_report(Grain::Day, 1).unwrap()[0];
+    assert_eq!((d.revenue, d.cash, d.card, d.credit), (5000, 2500, 0, 2500));
+    assert_eq!(d.revenue, d.cash + d.card + d.credit);
+    let csv = String::from_utf8(db.export_summary_csv(Grain::Day, sidepos_core::csvio::CsvFormat::STANDARD).unwrap()).unwrap();
+    assert!(csv.lines().next().unwrap().contains("credit"), "{csv}");
+    let today = db.period_report(Grain::Day, 1).unwrap()[0].period.clone();
+    let sales = String::from_utf8(db.export_sales_csv(&today, &today, sidepos_core::csvio::CsvFormat::STANDARD).unwrap()).unwrap();
+    assert!(sales.lines().next().unwrap().contains("credit") && sales.contains("25.00"), "{sales}");
+}

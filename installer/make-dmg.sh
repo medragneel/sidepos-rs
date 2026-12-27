@@ -1,10 +1,13 @@
 #!/bin/bash
 # Builds sidePos.app and a drag-to-Applications .dmg. Run on macOS from the repo root, after
 #   cargo build --release -p sidepos-app
-# Usage: installer/make-dmg.sh [arch-label]   (default: output of `uname -m`)
+# Usage: installer/make-dmg.sh [arch-label] [binary]
+#   arch-label  default: output of `uname -m` (x86_64 or arm64)
+#   binary      default: target/release/sidepos (for a cross build: target/aarch64-apple-darwin/release/sidepos)
 set -euo pipefail
 
 arch="${1:-$(uname -m)}"
+bin="${2:-target/release/sidepos}"
 version=$(grep -m1 '^version' crates/sidepos-app/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 out="dist"
 app="$out/sidePos.app"
@@ -13,7 +16,8 @@ dmg="$out/sidePos-$version-macos-$arch.dmg"
 rm -rf "$app" "$dmg" "$out/dmg-root" "$out/sidepos.iconset"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 
-cp target/release/sidepos "$app/Contents/MacOS/sidepos"
+[ -f "$bin" ] || { echo "binary not found: $bin" >&2; exit 1; }
+cp "$bin" "$app/Contents/MacOS/sidepos"
 
 # Icon: build an .icns from the 512 px logo.
 iconset="$out/sidepos.iconset"

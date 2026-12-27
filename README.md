@@ -132,6 +132,10 @@ The **Purchasing** tab (Owner and Manager) holds suppliers, purchase orders and 
 
 Not included yet: partial deliveries, weighted-average cost, returns to suppliers.
 
+## Reports: credit column
+
+The daily and monthly tables (and their CSV exports, and the sales CSV) have an **On credit** column: what was sold on account (dette), net of debt cancelled by refunds. Revenue = cash + card + credit. "Refunded" is still money handed back.
+
 ## End-of-day report (rapport Z) and cash drawer
 
 - **Z report:** closing a shift now opens the report straight away, ready to print on the receipt printer (58 or 80 mm, in the receipt language: English, French or Arabic). It shows sales (cash, card, on credit), refunds, TVA by rate, debt payments received, supplier payments, and the cash drawer reconciliation: opening cash, expected cash, counted cash and the difference.
@@ -167,7 +171,7 @@ Products tab > **Stock count** (Owner and Manager).
 - **Any Linux, no root:** `cargo build --release -p sidepos-app && packaging/install.sh` installs the `sidepos` binary, icon and menu entry into `~/.local`. `packaging/uninstall.sh` removes them and never touches your data. Tested (install, run, uninstall).
 - **Debian/Ubuntu:** `cargo install cargo-deb --locked && cargo deb -p sidepos-app` produces `target/debian/sidepos_<version>_amd64.deb` (about 1.8 MB, system WebKit/GTK declared as dependencies). Contents inspected; installing it on a clean machine is not yet tested.
 - **Windows:** see "Windows installer" above.
-- **macOS:** the workflow builds `sidePos-<version>-macos-arm64.dmg` (Apple Silicon) and `...-x86_64.dmg` (Intel) with `installer/make-dmg.sh`: it assembles `sidePos.app` (Info.plist, `.icns` from the logo), signs it ad-hoc and wraps it in a disk image with an Applications shortcut. Download from the run's Artifacts. On a Mac you can also run `cargo build --release -p sidepos-app && installer/make-dmg.sh`. **Not yet run on a Mac.** The app is not notarized (that needs a paid Apple Developer account), so the first launch is blocked by Gatekeeper: right-click the app > Open > Open, or run `xattr -dr com.apple.quarantine /Applications/sidePos.app`. To sign properly later, add the repo secret `MACOS_SIGN_IDENTITY` (a "Developer ID Application" identity installed on the runner).
+- **macOS:** the workflow builds `sidePos-<version>-macos-arm64.dmg` (Apple Silicon) and `...-x86_64.dmg` (Intel) with `installer/make-dmg.sh`, both on one Intel runner (the arm64 app is cross-compiled there, and CI checks it contains an arm64 binary but cannot run it): it assembles `sidePos.app` (Info.plist, `.icns` from the logo), signs it ad-hoc and wraps it in a disk image with an Applications shortcut. Download from the run's Artifacts. On a Mac you can also run `cargo build --release -p sidepos-app && installer/make-dmg.sh`. **Not yet run on a Mac.** The app is not notarized (that needs a paid Apple Developer account), so the first launch is blocked by Gatekeeper: right-click the app > Open > Open, or run `xattr -dr com.apple.quarantine /Applications/sidePos.app`. To sign properly later, add the repo secret `MACOS_SIGN_IDENTITY` (a "Developer ID Application" identity installed on the runner).
 - The window opens at 1200x780 titled "sidePos"; the app icon is `packaging/sidepos.svg`.
 
 ## Next

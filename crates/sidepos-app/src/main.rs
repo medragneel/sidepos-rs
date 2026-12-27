@@ -1638,12 +1638,12 @@ fn ReportsScreen() -> Element {
                     button { class: if grain() == Grain::Month { "active" } else { "" }, onclick: move |_| grain.set(Grain::Month), {tr("Monthly")} }
                 }
                 table {
-                    thead { tr { th { {tr("Period")} } th { {tr("Sales")} } th { {tr("Revenue")} } th { {tr("Profit")} } th { {tr("Cash")} } th { {tr("Card")} } th { {tr("Refunded")} } } }
+                    thead { tr { th { {tr("Period")} } th { {tr("Sales")} } th { {tr("Revenue")} } th { {tr("Profit")} } th { {tr("Cash")} } th { {tr("Card")} } th { {tr("On credit")} } th { {tr("Refunded")} } } }
                     tbody {
                         for r in rows() {
                             tr { key: "{r.period}",
                                 td { "{r.period}" } td { "{r.sales}" } td { "{fmt_money(r.revenue)}" } td { "{fmt_money(r.profit)}" }
-                                td { "{fmt_money(r.cash)}" } td { "{fmt_money(r.card)}" } td { "{fmt_money(r.refunded)}" }
+                                td { "{fmt_money(r.cash)}" } td { "{fmt_money(r.card)}" } td { "{fmt_money(r.credit)}" } td { "{fmt_money(r.refunded)}" }
                             }
                         }
                     }

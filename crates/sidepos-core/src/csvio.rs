@@ -122,12 +122,13 @@ impl Database {
         self.require(Permission::ViewReports, "exporting sales")?;
         check_date(self, from)?;
         check_date(self, to)?;
-        let mut o = Out::new(fmt, &["date", "time", "receipt", "status", "cashier", "total", "cash", "card", "profit", "refunded"])?;
+        let mut o = Out::new(fmt, &["date", "time", "receipt", "status", "cashier", "total", "cash", "card", "credit", "profit", "refunded"])?;
         let mut st = self.conn.prepare(
             "SELECT strftime('%Y-%m-%d', s.created_at, 'localtime'), strftime('%H:%M:%S', s.created_at, 'localtime'),
                     s.receipt_no, s.status, COALESCE(u.name, ''), s.total,
                     (SELECT COALESCE(SUM(amount),0) FROM payments WHERE sale_id = s.id AND method = 'cash') - s.change_given,
                     (SELECT COALESCE(SUM(amount),0) FROM payments WHERE sale_id = s.id AND method = 'card'),
+                    s.credit,
                     (SELECT COALESCE(SUM(line_total - unit_cost * qty),0) FROM sale_items WHERE sale_id = s.id),
                     COALESCE((SELECT SUM(cash_amount + card_amount) FROM refunds WHERE sale_id = s.id), 0)
              FROM sales s LEFT JOIN users u ON u.id = s.user_id
@@ -136,12 +137,12 @@ impl Database {
         let rows = st.query_map([from, to], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?,
                 r.get::<_, String>(4)?, r.get::<_, i64>(5)?, r.get::<_, i64>(6)?, r.get::<_, i64>(7)?,
-                r.get::<_, i64>(8)?, r.get::<_, i64>(9)?))
+                r.get::<_, i64>(8)?, r.get::<_, i64>(9)?, r.get::<_, i64>(10)?))
         })?;
         for r in rows {
-            let (d, t, rc, status, cashier, total, cash, card, profit, refunded) = r?;
+            let (d, t, rc, status, cashier, total, cash, card, credit, profit, refunded) = r?;
             o.row(vec![Cell::Text(d), Cell::Text(t), Cell::Text(rc), Cell::Text(status), Cell::Text(cashier),
-                       Cell::Money(total), Cell::Money(cash), Cell::Money(card), Cell::Money(profit), Cell::Money(refunded)])?;
+                       Cell::Money(total), Cell::Money(cash), Cell::Money(card), Cell::Money(credit), Cell::Money(profit), Cell::Money(refunded)])?;
         }
         o.finish()
     }
@@ -197,10 +198,10 @@ impl Database {
     /// The daily or monthly totals table from the Reports screen.
     pub fn export_summary_csv(&self, grain: Grain, fmt: CsvFormat) -> Result<Vec<u8>> {
         let rows = self.period_report(grain, 100_000)?; // checks ViewReports
-        let mut o = Out::new(fmt, &["period", "sales", "revenue", "profit", "cash", "card", "refunded"])?;
+        let mut o = Out::new(fmt, &["period", "sales", "revenue", "profit", "cash", "card", "credit", "refunded"])?;
         for r in rows {
             o.row(vec![Cell::Text(r.period), Cell::Int(r.sales), Cell::Money(r.revenue), Cell::Money(r.profit),
-                       Cell::Money(r.cash), Cell::Money(r.card), Cell::Money(r.refunded)])?;
+                       Cell::Money(r.cash), Cell::Money(r.card), Cell::Money(r.credit), Cell::Money(r.refunded)])?;
         }
         o.finish()
     }

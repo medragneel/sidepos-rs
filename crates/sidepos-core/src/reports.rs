@@ -20,6 +20,8 @@ pub struct PeriodRow {
     /// Net cash taken (after change) and card payments, completed sales only.
     pub cash: i64,
     pub card: i64,
+    /// Sold on credit (dette), net of debt cancelled by refunds. revenue = cash + card + credit.
+    pub credit: i64,
     /// Money refunded in this period (refunds are counted on the day they are issued).
     pub refunded: i64,
 }
@@ -62,11 +64,12 @@ impl Database {
                        (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE sale_id = s.id AND method = 'cash') - s.change_given
                          - (SELECT COALESCE(SUM(cash_amount), 0) FROM refunds WHERE sale_id = s.id) AS cash,
                        (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE sale_id = s.id AND method = 'card')
-                         - (SELECT COALESCE(SUM(card_amount), 0) FROM refunds WHERE sale_id = s.id) AS card
+                         - (SELECT COALESCE(SUM(card_amount), 0) FROM refunds WHERE sale_id = s.id) AS card,
+                       s.credit - (SELECT COALESCE(SUM(credit_amount), 0) FROM refunds WHERE sale_id = s.id) AS credit
                 FROM sales s WHERE s.status = 'completed'
              ),
              sale_agg AS (
-                SELECT p, COUNT(*) n, SUM(total) revenue, SUM(profit) profit, SUM(cash) cash, SUM(card) card
+                SELECT p, COUNT(*) n, SUM(total) revenue, SUM(profit) profit, SUM(cash) cash, SUM(card) card, SUM(credit) credit
                 FROM sale_rows GROUP BY p
              ),
              refund_agg AS (
@@ -76,7 +79,7 @@ impl Database {
              periods AS (SELECT p FROM sale_agg UNION SELECT p FROM refund_agg)
              SELECT periods.p,
                     COALESCE(n, 0), COALESCE(revenue, 0), COALESCE(profit, 0),
-                    COALESCE(cash, 0), COALESCE(card, 0), COALESCE(refunded, 0)
+                    COALESCE(cash, 0), COALESCE(card, 0), COALESCE(refunded, 0), COALESCE(credit, 0)
              FROM periods
              LEFT JOIN sale_agg ON sale_agg.p = periods.p
              LEFT JOIN refund_agg ON refund_agg.p = periods.p
@@ -92,6 +95,7 @@ impl Database {
                 cash: r.get(4)?,
                 card: r.get(5)?,
                 refunded: r.get(6)?,
+                credit: r.get(7)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
